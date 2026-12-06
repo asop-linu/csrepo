@@ -1,6 +1,6 @@
 {
     "name": "MiraCsX",
-    "description": "CloudStream 3 extensions untuk situs streaming Indonesia",
+    "description": "CloudStream 4 extensions untuk situs streaming Indonesia",
     "manifestVersion": 1,
     "pluginLists": [
         "https://raw.githubusercontent.com/asop-linu/csrepo/builds/plugins.json"
