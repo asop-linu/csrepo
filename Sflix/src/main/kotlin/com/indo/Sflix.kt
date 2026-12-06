@@ -131,7 +131,9 @@ class Sflix : MainAPI() {
 
     override suspend fun search(query: String): List<SearchResponse> {
         // 1-arg version tetap tersedia (kontrak MainAPI), delegasikan ke halaman 1
-        return search(query, 1)?.list.orEmpty()
+        // Fallback: panggil 2-arg dengan page=1 dan ambil items-nya
+        val result = search(query, 1)
+        return result?.items?.mapNotNull { it as? Map<String, Any?> }?.mapNotNull { toSearchResponseFromSubject(it) } ?: emptyList()
     }
 
     override suspend fun search(query: String, page: Int): SearchResponseList? {
