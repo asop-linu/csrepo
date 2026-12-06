@@ -1,6 +1,7 @@
 version = 4
 
 cloudstream {
+    description = "Anime, OVA, dan anime movie dari oploverz.mov"
     language = "id"
     authors = listOf("asop-linu")
     status = 1

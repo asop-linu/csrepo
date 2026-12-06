@@ -10,8 +10,11 @@ buildscript {
     }
 
     dependencies {
-        classpath("com.android.tools.build:gradle:8.2.2")
-        classpath("com.github.recloudstream:gradle:81b1d424d2")
+        classpath("com.android.tools.build:gradle:8.7.3")
+        // CloudStream gradle plugin — dipin ke commit stabil ter-verify ok di repo
+        // recloudstream/gradle (lihat design D4), bukan SHA bergerak / -SNAPSHOT
+        // agar build reproducible
+        classpath("com.github.recloudstream:gradle:32895aedb6366f5075d9e5bca3ef8902ee45f06b")
         classpath("org.jetbrains.kotlin:kotlin-gradle-plugin:2.3.0")
     }
 }
@@ -42,8 +45,8 @@ subprojects {
         namespace = "com.indo"
         defaultConfig {
             minSdk = 21
-            compileSdkVersion(33)
-            targetSdk = 33
+            compileSdkVersion(35)
+            targetSdk = 35
         }
 
         compileOptions {
@@ -72,7 +75,7 @@ subprojects {
         implementation(kotlin("stdlib"))
         implementation("com.github.Blatzar:NiceHttp:0.4.11")
         implementation("org.jsoup:jsoup:1.17.2")
-        implementation("com.fasterxml.jackson.module:jackson-module-kotlin:2.15.3")
+        implementation("com.fasterxml.jackson.module:jackson-module-kotlin:2.13.1")
         implementation("io.karn:khttp-android:0.1.2")
         implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.8.0")
         implementation("org.mozilla:rhino:1.7.14")

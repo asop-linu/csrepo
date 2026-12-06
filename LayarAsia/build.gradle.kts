@@ -1,6 +1,7 @@
 version = 2
 
 cloudstream {
+    description = "Film, serial, dan drama Asia dari layar.asia"
     language = "id"
     authors = listOf("asop-linu")
     status = 1

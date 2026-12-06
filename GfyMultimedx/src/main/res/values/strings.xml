@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="gfy_settings_title">Pengaturan GfyMultimedx</string>
+    <string name="gfy_settings_help">Situs ini membutuhkan sesi login + Cloudflare Turnstile. Salin nilai cookie sesi (mis. dari browser) lalu simpan di sini agar plugin bisa mengambil konten.</string>
+    <string name="gfy_settings_cookie_hint">Session cookie</string>
+    <string name="gfy_settings_save">Simpan</string>
+    <string name="gfy_settings_clear">Hapus</string>
+</resources>

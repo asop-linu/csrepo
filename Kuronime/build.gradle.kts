@@ -1,6 +1,7 @@
 version = 3
 
 cloudstream {
+    description = "Anime, OVA, dan anime movie dari kuronime.sbs"
     language = "id"
     authors = listOf("asop-linu")
     status = 1

@@ -1,6 +1,7 @@
 version = 4
 
 cloudstream {
+    description = "Anime, film, dan serial dari themoviebox.org"
     language = "id"
     authors = listOf("asop-linu")
     status = 1

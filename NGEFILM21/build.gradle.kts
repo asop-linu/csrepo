@@ -1,6 +1,7 @@
 version = 2
 
 cloudstream {
+    description = "Film dari ngefilm.site"
     language = "id"
     authors = listOf("asop-linu")
     status = 1

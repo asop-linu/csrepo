@@ -1,6 +1,7 @@
 version = 1
 
 cloudstream {
+    description = "Anime, film, dan serial TV dari sflix.film"
     language = "id"
     authors = listOf("asop-linu")
     status = 1

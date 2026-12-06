@@ -22,11 +22,18 @@ class GfyMultimedx : MainAPI() {
         "User-Agent" to "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/137.0.0.0 Safari/537.36"
     )
 
+    companion object {
+        const val PREFS_NAME = "gfy_multimedx_prefs"
+        const val COOKIE_KEY = "gfy_session_cookie"
+    }
+
     private fun getAuthHeaders(): Map<String, String> {
+        // Sesi diisi lewat UI pengaturan plugin (lihat GfySettingsFragment),
+        // bukan dari shared pref milik repo lain.
         val cookie = com.lagradost.cloudstream3.CommonActivity.activity?.let { ctx ->
             try {
-                ctx.getSharedPreferences("nonton_indo_prefs", android.content.Context.MODE_PRIVATE)
-                    .getString("gfy_session_cookie", null)
+                ctx.getSharedPreferences(PREFS_NAME, android.content.Context.MODE_PRIVATE)
+                    .getString(COOKIE_KEY, null)
             } catch (_: Exception) {
                 null
             }
