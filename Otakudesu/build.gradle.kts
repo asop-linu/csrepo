@@ -1,6 +1,7 @@
 version = 1
 
 cloudstream {
+    description = "Anime dan OVA subtitle Indonesia dari otakudesu.blog"
     language = "id"
     authors = listOf("asop-linu")
     status = 1

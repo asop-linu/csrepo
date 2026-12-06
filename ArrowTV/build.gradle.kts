@@ -1,6 +1,7 @@
 version = 1
 
 cloudstream {
+    description = "Film, serial TV, dan anime dari arrowtv.net"
     language = "en"
     authors = listOf("asop-linu")
     status = 1

@@ -42,8 +42,10 @@
 
 ### Anime
 
-| Plugin | Situs&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp; | Status |
-|---|---|---|
+<div style="overflow-x: auto;">
+
+| Plugin | Situs | Status |
+| :--- | :--- | :--- |
 | Anichin | [anichin.moe](https://anichin.moe) | ✅ Stable |
 | AnimeIndo | [anime-indo.lol](https://anime-indo.lol) | ✅ Stable |
 | CA3D | [ca3d.site](https://ca3d.site) | ✅ Stable |
@@ -56,10 +58,14 @@
 | Sokuja | [x6.sokuja.uk](https://x6.sokuja.uk) | ✅ Stable |
 | YunshanID | [yunshanid.site](https://yunshanid.site) | ✅ Stable |
 
+</div>
+
 ### Film & Series
 
+<div style="overflow-x: auto;">
+
 | Plugin | Situs | Status |
-|---|---|---|
+| :--- | :--- | :--- |
 | ArrowTV | [arrowtv.net](https://arrowtv.net) | ✅ Stable |
 | BlurayUFR | [blurayufr.site](https://blurayufr.site) | ✅ Stable |
 | GfyMultimedx | [gfymultimedx.online](https://gfymultimedx.online) | ⚠️ Butuh login + Turnstile |
@@ -76,6 +82,8 @@
 | Sarangfilm | [sarangfilm.co](https://sarangfilm.co) | ✅ Stable |
 | Sflix | [sflix.film](https://sflix.film) | ✅ Stable |
 | WGFilm21 | [rotator.wgfilm21.net](https://rotator.wgfilm21.net) | ✅ Stable |
+
+</div>
 
 ---
 

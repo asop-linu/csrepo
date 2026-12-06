@@ -1,6 +1,7 @@
 version = 4
 
 cloudstream {
+    description = "Anime subtitle Indonesia dari donghive.vip"
     language = "id"
     authors = listOf("asop-linu")
     status = 1

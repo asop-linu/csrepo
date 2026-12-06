@@ -1,6 +1,7 @@
 version = 1
 
 cloudstream {
+    description = "Film dari wgfilm21.net"
     language = "id"
     authors = listOf("asop-linu")
     status = 1

@@ -1,6 +1,7 @@
 version = 1
 
 cloudstream {
+    description = "Film dari klikxxi.shop"
     language = "id"
     authors = listOf("asop-linu")
     status = 1

@@ -130,6 +130,13 @@ class Sflix : MainAPI() {
     }
 
     override suspend fun search(query: String): List<SearchResponse> {
+        // 1-arg version tetap tersedia (kontrak MainAPI), delegasikan ke halaman 1
+        // Fallback: panggil 2-arg dengan page=1 dan ambil items-nya
+        val result = search(query, 1)
+        return result?.items?.mapNotNull { it as? Map<String, Any?> }?.mapNotNull { toSearchResponseFromSubject(it) } ?: emptyList()
+    }
+
+    override suspend fun search(query: String, page: Int): SearchResponseList? {
         val token = getBearerToken()
         if (token.isNotBlank()) {
             val headers = baseHeaders + mapOf(
@@ -137,46 +144,39 @@ class Sflix : MainAPI() {
                 "Authorization" to "Bearer $token",
                 "X-Request-Lang" to "en"
             )
-            val allItems = mutableListOf<Map<String, Any?>>()
-            var page = 1
-            val maxPages = 10
-            var hasMore = true
+            // Paginasi server-side: hanya ambil halaman yang diminta,
+            // flag hasNext diteruskan dari pager.hasMore respons API
+            val body = JSONObject()
+                .put("keyword", query)
+                .put("page", page)
+                .put("perPage", 28)
+                .put("subjectType", 0)
+                .toString()
+            val raw = app.post("$apiBase/wefeed-h5api-bff/subject/search", json = JsonAsString(body), headers = headers, referer = "$mainUrl/").text ?: ""
+            val root = tryParseJson<Map<String, Any?>>(raw)
+            val data = root?.get("data") as? Map<*, *> ?: return newSearchResponseList(emptyList(), false)
+            val hasMore = (data["pager"] as? Map<*, *>)?.get("hasMore") as? Boolean ?: false
+            val items = (data["items"] as? List<*> ?: emptyList<Any>())
+                .mapNotNull { it as? Map<String, Any?> }
+                .distinctBy { it["detailPath"]?.toString() }
+                .filter { it["detailPath"]?.toString()?.isNotBlank() == true }
+                .mapNotNull { toSearchResponseFromSubject(it) }
 
-            while (page <= maxPages && hasMore) {
-                val body = JSONObject()
-                    .put("keyword", query)
-                    .put("page", page)
-                    .put("perPage", 28)
-                    .put("subjectType", 0)
-                    .toString()
-                val raw = app.post("$apiBase/wefeed-h5api-bff/subject/search", json = JsonAsString(body), headers = headers, referer = "$mainUrl/").text ?: ""
-                val root = tryParseJson<Map<String, Any?>>(raw)
-                val data = root?.get("data") as? Map<*, *> ?: break
-                val pager = data["pager"] as? Map<*, *>
-                hasMore = pager?.get("hasMore") as? Boolean ?: false
-                val items = data["items"] as? List<*> ?: emptyList<Any>()
-                if (items.isEmpty()) break
-                allItems.addAll(items.mapNotNull { it as? Map<String, Any?> })
-                page++
-            }
-
-            if (allItems.isNotEmpty()) {
-                return allItems
-                    .distinctBy { it["detailPath"]?.toString() }
-                    .filter { it["detailPath"]?.toString()?.isNotBlank() == true }
-                    .mapNotNull { toSearchResponseFromSubject(it) }
-            }
+            return newSearchResponseList(items, hasMore && items.isNotEmpty())
         }
 
+        // Tanpa token: fallback ke filter ranking lokal (single page, tidak ada "load more")
         val pools = mainPage.flatMap { (_, id) ->
             val r = apiGetWithToken("/wefeed-h5api-bff/ranking-list/content?id=$id&page=1&perPage=20")
             toSubjectList(r)
         }
 
-        return pools
+        val local = pools
             .distinctBy { it["detailPath"]?.toString() }
             .filter { (it["title"]?.toString() ?: "").contains(query, ignoreCase = true) }
             .mapNotNull { toSearchResponseFromSubject(it) }
+
+        return newSearchResponseList(local, false)
     }
 
     override suspend fun load(url: String): LoadResponse {

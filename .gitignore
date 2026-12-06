@@ -4,3 +4,4 @@ build/
 local.properties
 .kotlin/
 .playwright-mcp/
+openspec/*

@@ -1,6 +1,7 @@
 version = 1
 
 cloudstream {
+    description = "Film dan serial TV dari pusatfilm21info.com"
     language = "id"
     authors = listOf("asop-linu")
     status = 1

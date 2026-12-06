@@ -1,6 +1,7 @@
 version = 4
 
 cloudstream {
+    description = "Anime, OVA, dan anime movie dari sokuja.uk"
     language = "id"
     authors = listOf("asop-linu")
     status = 1

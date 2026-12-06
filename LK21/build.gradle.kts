@@ -1,6 +1,7 @@
 version = 10
 
 cloudstream {
+    description = "Film dan serial TV dari lk21.de"
     language = "id"
     authors = listOf("asop-linu")
     status = 1

@@ -1,5 +1,6 @@
 version = 4
 cloudstream {
+    description = "Film dan serial TV dari rebahin.cam"
     language = "id"
     authors = listOf("asop-linu")
     status = 1

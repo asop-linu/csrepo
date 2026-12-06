@@ -1,6 +1,7 @@
 version = 1
 
 cloudstream {
+    description = "Film dari idmxl.ink (domain berubah-ubah)"
     language = "id"
     authors = listOf("asop-linu")
     status = 1

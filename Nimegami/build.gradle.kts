@@ -1,5 +1,6 @@
 version = 3
 cloudstream {
+    description = "Anime, OVA, dan anime movie dari nimegami.id"
     language = "id"
     authors = listOf("asop-linu")
     status = 1

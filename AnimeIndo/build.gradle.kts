@@ -1,6 +1,7 @@
 version = 2
 
 cloudstream {
+    description = "Anime, OVA, dan film dari anime-indo.lol"
     language = "id"
     authors = listOf("asop-linu")
     status = 1

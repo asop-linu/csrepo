@@ -1,6 +1,7 @@
 version = 1
 
 cloudstream {
+    description = "Anime subtitle Indonesia dari ca3d.site"
     language = "id"
     authors = listOf("asop-linu")
     status = 1

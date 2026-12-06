@@ -1,6 +1,7 @@
 version = 2
 
 cloudstream {
+    description = "Anime dan anime movie dari yunshanid.site"
     language = "id"
     authors = listOf("asop-linu")
     status = 1
