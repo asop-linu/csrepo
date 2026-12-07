@@ -105,16 +105,87 @@ class Idlix : MainAPI() {
         val sections = listOfNotNull(
             getApiSection("Movies", page, "api/movies"),
             getApiSection("TV Series", page, "api/series"),
+            getBrowseSection("Trending Now", page, "sort=popular"),
+            getBrowseSection("Trending in Indonesia", page, "country=ID&sort=popular"),
+            getBrowseSection("SBS Originals", page, "network=sbs&sort=popular"),
+            getBrowseSection("Netflix", page, "network=netflix"),
+            getBrowseSection("Prime Video", page, "network=prime-video"),
+            getBrowseSection("HBO", page, "network=hbo"),
+            getGenreSection("Drama", page, "drama"),
+            getGenreSection("Action", page, "action"),
+            getGenreSection("Comedy", page, "comedy"),
+            getGenreSection("Horror", page, "horror"),
         )
         return newHomePageResponse(sections)
     }
 
     private suspend fun getApiSection(name: String, page: Int, apiPath: String): HomePageList? {
-        val resp = app.get("$mainUrl/$apiPath?page=$page&limit=24", headers = apiHeaders, interceptor = cfKiller)
+        val items = getApiItems(page, apiPath)
+        return if (items.isEmpty()) null else HomePageList(name, items)
+    }
+
+    /**
+     * A genre shelf like the site's /genre/drama page: it merges the genre's movies and
+     * series so the shelf is not sparse (e.g. Horror has movies but no series). When page
+     * is beyond the genre's totalPages the API answers with an empty data array, so the
+     * shelf simply disappears instead of erroring.
+     */
+    private suspend fun getGenreSection(name: String, page: Int, genre: String): HomePageList? {
+        val items = buildList {
+            addAll(getApiItems(page, "api/movies", genre))
+            addAll(getApiItems(page, "api/series", genre))
+        }
+        return if (items.isEmpty()) null else HomePageList(name, items)
+    }
+
+    /**
+     * A shelf backed by api/browse, which mixes movies and series in one response. The item's
+     * href therefore comes from its contentType (like search()), not from the request path.
+     * api/browse clamps out-of-range pages to the last one instead of answering empty, so we
+     * stop the shelf explicitly when page exceeds totalPages to keep it stable.
+     */
+    private suspend fun getBrowseSection(name: String, page: Int, query: String): HomePageList? {
+        val resp = app.get("$mainUrl/api/browse?page=$page&limit=24&$query", headers = apiHeaders, interceptor = cfKiller)
         val text = resp.text
-        val data = try { JSONObject(text).optJSONArray("data") } catch (e: Exception) { return null }
-        if (data == null) return null
+        val json = try { JSONObject(text) } catch (e: Exception) { return null }
+        val totalPages = json.optJSONObject("pagination")?.optInt("totalPages", 0) ?: 0
+        if (totalPages > 0 && page > totalPages) return null
+        val data = json.optJSONArray("data") ?: return null
         val items = (0 until data.length()).mapNotNull { i ->
+            val item = data.optJSONObject(i) ?: return@mapNotNull null
+            val slug = item.optString("slug", "")
+            val title = item.optString("title", "")
+            if (slug.isBlank() || title.isBlank()) return@mapNotNull null
+            val posterPath = item.optString("posterPath", "")
+            val poster = if (posterPath.isNotBlank()) "https://image.tmdb.org/t/p/w500$posterPath" else null
+            val voteAvg = item.opt("voteAverage").let { v ->
+                when (v) {
+                    is Number -> v.toDouble()
+                    is String -> v.toDoubleOrNull()
+                    else -> null
+                }
+            }
+            val isSeries = item.optString("contentType", "") == "tv_series"
+            val href = if (isSeries) "/series/$slug" else "/movie/$slug"
+            if (isSeries)
+                newTvSeriesSearchResponse(title, fixUrl(href), TvType.TvSeries) {
+                    this.posterUrl = poster; this.score = Score.from10(voteAvg)
+                }
+            else
+                newMovieSearchResponse(title, fixUrl(href), TvType.Movie) {
+                    this.posterUrl = poster; this.score = Score.from10(voteAvg)
+                }
+        }
+        return if (items.isEmpty()) null else HomePageList(name, items)
+    }
+
+    private suspend fun getApiItems(page: Int, apiPath: String, genre: String? = null): List<SearchResponse> {
+        val genreQuery = if (genre != null) "&genre=$genre" else ""
+        val resp = app.get("$mainUrl/$apiPath?page=$page&limit=24$genreQuery", headers = apiHeaders, interceptor = cfKiller)
+        val text = resp.text
+        val data = try { JSONObject(text).optJSONArray("data") } catch (e: Exception) { return emptyList() }
+        if (data == null) return emptyList()
+        return (0 until data.length()).mapNotNull { i ->
             val item = data.optJSONObject(i) ?: return@mapNotNull null
             val slug = item.optString("slug", "")
             val title = item.optString("title", "")
@@ -139,7 +210,6 @@ class Idlix : MainAPI() {
                     this.posterUrl = poster; this.score = Score.from10(voteAvg)
                 }
         }
-        return if (items.isEmpty()) null else HomePageList(name, items)
     }
 
     override suspend fun search(query: String): List<SearchResponse> {
