@@ -23,7 +23,7 @@
     "iconUrl": "https://www.google.com/s2/favicons?domain=https://anime-indo.lol&sz=%size%",
     "apiVersion": 1,
     "repositoryUrl": "https://github.com/asop-linu/csrepo",
-    "fileSize": 24101,
+    "fileSize": 24096,
     "status": 1,
     "language": "id",
     "authors": [
@@ -35,7 +35,7 @@
       "Anime",
       "Movie"
     ],
-    "version": 3,
+    "version": 4,
     "internalName": "AnimeIndo",
     "description": "Anime, OVA, dan film dari anime-indo.lol",
     "url": "https://raw.githubusercontent.com/asop-linu/csrepo/builds/AnimeIndo.cs3",
@@ -45,7 +45,7 @@
     "iconUrl": "https://www.google.com/s2/favicons?domain=https://arrowtv.net&sz=%size%",
     "apiVersion": 1,
     "repositoryUrl": "https://github.com/asop-linu/csrepo",
-    "fileSize": 21120,
+    "fileSize": 21708,
     "status": 1,
     "language": "en",
     "authors": [
@@ -56,7 +56,7 @@
       "TvSeries",
       "Anime"
     ],
-    "version": 2,
+    "version": 3,
     "internalName": "ArrowTV",
     "description": "Film, serial TV, dan anime dari arrowtv.net",
     "url": "https://raw.githubusercontent.com/asop-linu/csrepo/builds/ArrowTV.cs3",
@@ -330,7 +330,7 @@
     "iconUrl": "https://www.google.com/s2/favicons?domain=https://otakudesu.blog&sz=%size%",
     "apiVersion": 1,
     "repositoryUrl": "https://github.com/asop-linu/csrepo",
-    "fileSize": 29139,
+    "fileSize": 30079,
     "status": 1,
     "language": "id",
     "authors": [
@@ -341,7 +341,7 @@
       "OVA",
       "Anime"
     ],
-    "version": 1,
+    "version": 2,
     "internalName": "Otakudesu",
     "description": "Anime dan OVA subtitle Indonesia dari otakudesu.blog",
     "url": "https://raw.githubusercontent.com/asop-linu/csrepo/builds/Otakudesu.cs3",
