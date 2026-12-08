@@ -24,16 +24,22 @@ class AnimeIndo : MainAPI() {
     //           </div></a>
     override val mainPage = mainPageOf(
         "$mainUrl/page/" to "Episode Terbaru",
-        "$mainUrl/movie/page/" to "Movie"
+        "$mainUrl/movie/page/" to "Movie",
+        "$mainUrl/genres/action/" to "Action",
+        "$mainUrl/genres/erotica/" to "Erotica",
+        "$mainUrl/genres/Harem/" to "Harem",
+        "$mainUrl/genres/drama/" to "Drama",
+        "$mainUrl/genres/romance/" to "Romance"
     )
 
     override suspend fun getMainPage(page: Int, request: MainPageRequest): HomePageResponse {
         val isMovie = request.data.contains("/movie/")
+        val isGenre = request.data.contains("/genres/")
 
-        val url = if (isMovie) {
-            if (page == 1) "$mainUrl/movie/" else "$mainUrl/movie/page/$page/"
-        } else {
-            if (page == 1) "$mainUrl/" else "$mainUrl/page/$page/"
+        val url = when {
+            isMovie -> if (page == 1) "$mainUrl/movie/" else "$mainUrl/movie/page/$page/"
+            isGenre -> if (page > 1) "${request.data}page/$page/" else request.data
+            else -> if (page == 1) "$mainUrl/" else "$mainUrl/page/$page/"
         }
         val document = app.get(url).document
 
@@ -47,6 +53,23 @@ class AnimeIndo : MainAPI() {
                 val title = desc.selectFirst("a[href]")?.text()?.trim()?.ifBlank { null }
                     ?: return@mapNotNull null
                 newMovieSearchResponse(title, fixUrl(href), TvType.Movie) {
+                    this.posterUrl = poster
+                }
+            }.distinctBy { it.url }
+        } else if (isGenre) {
+            // Genre page: table.otable > tr > td.vithumb (poster) + td.videsc (info)
+            document.select("table.otable").mapNotNull { table ->
+                val link = table.selectFirst("td.vithumb a[href]") ?: return@mapNotNull null
+                val href = link.attr("href").ifBlank { null } ?: return@mapNotNull null
+                val poster = link.selectFirst("img")?.attr("src")?.ifBlank { null }?.let { fixUrl(it) }
+                val desc = table.selectFirst("td.videsc") ?: return@mapNotNull null
+                val title = desc.selectFirst("a[href]")?.text()?.trim()?.ifBlank { null }
+                    ?: return@mapNotNull null
+
+                val type = desc.selectFirst("span.label")?.text()?.trim()
+                val tvType = if (type?.contains("Movie", ignoreCase = true) == true) TvType.Movie else TvType.Anime
+
+                newAnimeSearchResponse(title, fixUrl(href), tvType) {
                     this.posterUrl = poster
                 }
             }.distinctBy { it.url }
@@ -74,7 +97,7 @@ class AnimeIndo : MainAPI() {
             }.distinctBy { it.url }
         }
 
-        return newHomePageResponse(request.name, home)
+        return newHomePageResponse(request.name, home, home.isNotEmpty())
     }
 
     // Convert URL episode ke URL anime

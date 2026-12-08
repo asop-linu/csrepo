@@ -1,4 +1,4 @@
-version = 2
+version = 4
 
 cloudstream {
     description = "Anime, OVA, dan film dari anime-indo.lol"

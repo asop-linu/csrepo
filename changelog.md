@@ -2,6 +2,61 @@
 
 Semua perubahan pada repositori ini tercatat berdasarkan Conventional Commits.
 
+## 2026-12-09 - fix: Otakudesu genre kosong & AnimeIndo Harem kosong
+
+### Fixed
+
+- **Otakudesu (root cause)**: Section genre (Action/Comedy/Drama/Ecchi/Horror/Romance) tampil kosong karena halaman genre memakai struktur HTML berbeda dari ongoing/completed.
+  - Ongoing/complete: `div.venz > ul > li` (ada `h2.jdlflm`, `div.thumbz img`, `div.epz`).
+  - Genre archive (`/genres/<name>/`): kartu `.col-anime-con` (judul `.col-anime-title a`, poster `.col-anime-cover img`, eps `.col-anime-eps`) — selector lama tidak cocok.
+  - Fix: `getMainPage` sekarang fallback ke parser `.col-anime-con` bila selector venz kosong; URL genre page 1 pakai `/genres/<name>/`, page>1 pakai `/genres/<name>/page/<n>/` (diverifikasi live).
+- **AnimeIndo (root cause)**: Section Harem kosong karena slug ` /genres/harem/ ` (lowercase) di-redirect 302 ke `/list-genre/` oleh situs. Slug yang valid adalah `/genres/Harem/` (HTTP 200, berisi item). Diverifikasi live.
+  - Fix: ganti slug Harem ke `/genres/Harem/`.
+
+### Version
+
+- Otakudesu 1 -> 2
+- AnimeIndo 3 -> 4
+
+## 2026-12-08 - AnimeIndo: genre section di mainpage
+
+### Added
+
+- **AnimeIndo** – 5 section genre baru di mainpage: Action, Erotica, Harem, Drama, Romance (`/genres/<genre>/` + pagination `/genres/<genre>/page/<n>/`), dengan item dari blok `table.otable`.
+
+## 2026-12-08 - ArrowTV: fix section konten duplikat (root cause)
+
+### Fixed
+
+- **Root cause**: section baru (Now Showing/Top/TV Airing/On Air/Anime On Air/Top Anime/Film Indonesia/provider) menampilkan konten identik karena endpoint ` /api/categories ` **mengabaikan** parameter `sort`, `country`, `provider` (hanya memproses `genre` + `type` + `page`). Diverifikasi via curl live: semua variasi query mengembalikan ID hasil yang sama.
+
+### Changed
+
+- Hapus section berbasis param yang tidak didukung endpoint.
+- Tambah **Trending Minggu Ini** via endpoint nyata `/api/trending?window=week` (list, diverifikasi).
+- Pindahkan provider ke endpoint nyata `/api/platform?platform=<key>&type=movie|tv&page=N` (diverifikasi konten berbeda per platform). Key: `netflix`, `hbo`, `prime` (Amazon Prime), `disney`, `crunchyroll` (type=tv).
+- Section `movie`/`tv`/`anime` (genre=16&type=tv) tetap pakai `/api/categories` (didukung).
+
+### Version
+
+- ArrowTV 2 -> 3
+
+## 2026-12-08 - Anichin: poster, search & genre mainpage
+
+### Fixed
+
+- **Anichin** – poster tidak muncul di mainpage, search, dan halaman detail. Gambar di `anichin.moe` dilindungi hotlink (balas `403` tanpa `Referer`); `posterHeaders` (`Referer: https://anichin.moe/`) kini dipasang di setiap `SearchResponse`/`LoadResponse`.
+- **Anichin** – search tidak berfungsi: request search kini mengirim header browser (User-Agent + Accept + Accept-Language) agar tidak diblokir Cloudflare; selector hasil disederhanakan ke `.listupd article.bs`.
+- **Anichin** – selector "Latest Release" dibatasi ke blok `.releases.latesthome + .listupd` agar rekomendasi tidak ikut tercampur.
+
+### Added
+
+- **Anichin** – 5 section genre baru di mainpage: Action, Drama, Comedy, Ecchi, Romance.
+
+### Changed
+
+- **Anichin** – pagination genre benar: halaman 1 `?genre[]=X`, halaman berikutnya `?page=N&genre[]=X` (overflow halaman dibalas kosong, jadi aman).
+
 ## 2026-12-07 - Idlix mainpage: section genre, trending & network
 
 ### Added

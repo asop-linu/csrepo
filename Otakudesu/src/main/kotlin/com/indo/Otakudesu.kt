@@ -23,27 +23,57 @@ class Otakudesu : MainAPI() {
 
     override val mainPage = mainPageOf(
         "$mainUrl/ongoing-anime/page/" to "Anime Ongoing",
-        "$mainUrl/complete-anime/page/" to "Anime Completed"
+        "$mainUrl/complete-anime/page/" to "Anime Completed",
+        "$mainUrl/genres/action/page/" to "Action",
+        "$mainUrl/genres/comedy/page/" to "Comedy",
+        "$mainUrl/genres/drama/page/" to "Drama",
+        "$mainUrl/genres/ecchi/page/" to "Ecchi",
+        "$mainUrl/genres/horror/page/" to "Horror",
+        "$mainUrl/genres/romance/page/" to "Romance"
     )
 
     override suspend fun getMainPage(page: Int, request: MainPageRequest): HomePageResponse {
-        val document = app.get(request.data + page, headers = ua).document
-        val home = document.select("div.venz > ul > li").mapNotNull { el ->
+        // Genre page: /genres/<name>/ (page 1) dan /genres/<name>/page/<n>/ (page>1)
+        // Ongoing/complete: /ongoing-anime/page/<n> (redirect page 1 ke /ongoing-anime/ tapi ikut redirect)
+        val url = if (request.data.contains("/genres/")) {
+            if (page <= 1) request.data.removeSuffix("page/") else "${request.data}$page/"
+        } else {
+            request.data + page
+        }
+        val document = app.get(url, headers = ua).document
+
+        // Struktur 1 (ongoing/complete): div.venz > ul > li
+        val venzItems = document.select("div.venz > ul > li").mapNotNull { el ->
             val a = el.selectFirst("a[href]") ?: return@mapNotNull null
             val href = a.attr("href").ifBlank { null } ?: return@mapNotNull null
             val title = el.selectFirst("h2.jdlflm")?.text()?.trim()
                 ?: a.attr("title").ifBlank { null } ?: return@mapNotNull null
             val poster = el.selectFirst("div.thumbz > img")?.attr("src")?.ifBlank { null }
-
-            // Ambil episode info dari div.epz → "Episode 10" → 10
             val epText = el.selectFirst("div.epz")?.text()?.trim() ?: ""
             val epNum = Regex("(\\d+)").find(epText)?.groupValues?.getOrNull(1)?.toIntOrNull()
-
             newAnimeSearchResponse(title, href, TvType.Anime) {
                 this.posterUrl = poster
                 addSub(epNum)
             }
         }.distinctBy { it.url }
+
+        val home = if (venzItems.isNotEmpty()) {
+            venzItems
+        } else {
+            // Struktur 2 (genre archive): .col-anime-con
+            document.select(".col-anime-con").mapNotNull { el ->
+                val titleLink = el.selectFirst(".col-anime-title a[href]") ?: return@mapNotNull null
+                val href = titleLink.attr("href").ifBlank { null } ?: return@mapNotNull null
+                val title = titleLink.text().trim().ifBlank { null } ?: return@mapNotNull null
+                val poster = el.selectFirst(".col-anime-cover img")?.attr("src")?.ifBlank { null }
+                val epText = el.selectFirst(".col-anime-eps")?.text()?.trim() ?: ""
+                val epNum = Regex("(\\d+)").find(epText)?.groupValues?.getOrNull(1)?.toIntOrNull()
+                newAnimeSearchResponse(title, href, TvType.Anime) {
+                    this.posterUrl = poster
+                    if (epNum != null) addSub(epNum)
+                }
+            }.distinctBy { it.url }
+        }
         return newHomePageResponse(request.name, home)
     }
 

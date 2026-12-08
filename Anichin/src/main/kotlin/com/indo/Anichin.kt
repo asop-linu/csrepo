@@ -19,9 +19,24 @@ class Anichin : MainAPI() {
     override val hasDownloadSupport = true
     override val supportedTypes = setOf(TvType.Anime, TvType.AnimeMovie, TvType.TvSeries)
 
+    // Header browser agar tidak diblokir Cloudflare (khususnya halaman search)
+    private val headers = mapOf(
+        "User-Agent" to "Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Mobile Safari/537.36",
+        "Accept" to "text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,*/*;q=0.8",
+        "Accept-Language" to "id-ID,id;q=0.9,en-US;q=0.8,en;q=0.7"
+    )
+
+    // Poster di anichin.moe dilindungi hotlink: tanpa Referer asal situs gambar balas 403.
+    private val posterHeaders = mapOf("Referer" to "$mainUrl/")
+
     override val mainPage = mainPageOf(
         "$mainUrl/" to "Popular Today",
         "$mainUrl/" to "Latest Release",
+        "$mainUrl/anime/?genre%5B%5D=action" to "Action",
+        "$mainUrl/anime/?genre%5B%5D=drama" to "Drama",
+        "$mainUrl/anime/?genre%5B%5D=comedy" to "Comedy",
+        "$mainUrl/anime/?genre%5B%5D=ecchi" to "Ecchi",
+        "$mainUrl/anime/?genre%5B%5D=romance" to "Romance"
     )
 
     private fun parseItems(doc: Document, selector: String): List<SearchResponse> {
@@ -47,6 +62,7 @@ class Anichin : MainAPI() {
 
             newAnimeSearchResponse(title, href, tvType) {
                 this.posterUrl = poster
+                this.posterHeaders = this@Anichin.posterHeaders
                 addSub(epNum)
             }
         }.distinctBy { it.url }
@@ -71,34 +87,49 @@ class Anichin : MainAPI() {
 
             newAnimeSearchResponse(title, href, TvType.Anime) {
                 this.posterUrl = poster
+                this.posterHeaders = this@Anichin.posterHeaders
                 score?.let { this.score = Score.from10(it) }
             }
         }.distinctBy { it.url }
     }
 
     override suspend fun getMainPage(page: Int, request: MainPageRequest): HomePageResponse {
-        val doc = app.get(if (request.name == "Popular Today") mainUrl else (if (page > 1) "$mainUrl/page/$page/" else mainUrl)).document
+        // Genre sections: page 1 = ?genre[]=X, halaman berikutnya = ?page=N&genre[]=X
+        val isGenreSection = request.data.contains("genre%5B%5D=")
 
-        if (request.name == "Popular Today") {
-            // Fallback lama tetap dipakai bila layout widget populer berubah lagi
-            val items = parseItems(doc, ".releases.hothome + .listupd article.bs, .popularslider article.bs")
-                .ifEmpty { parsePopularItems(doc) }
-            return newHomePageResponse(request.name, items)
+        val url = when {
+            request.name == "Popular Today" -> mainUrl
+            isGenreSection -> if (page > 1) "${request.data}&page=$page" else request.data
+            else -> if (page > 1) "$mainUrl/page/$page/" else mainUrl
         }
 
-        val items = parseItems(doc, ".releases.latesthome + .listupd article.bs, .listupd.normal article.bs")
+        val doc = app.get(url, headers = headers).document
+
+        if (request.name == "Popular Today") {
+            // Widget populer ada di sidebar: <div id="wpop-items"> ... wpop-weekly
+            return newHomePageResponse(request.name, parsePopularItems(doc))
+        }
+
+        // Latest Release dibatasi ke blok "Rilisan Terbaru" agar tidak mencampur rekomendasi.
+        // Genre & halaman lain memakai daftar utama .listupd.
+        val selector = if (isGenreSection) {
+            ".listupd article.bs"
+        } else {
+            ".releases.latesthome + .listupd article.bs, .listupd.normal article.bs"
+        }
+        val items = parseItems(doc, selector)
         return newHomePageResponse(request.name, items)
     }
 
     override suspend fun search(query: String): List<SearchResponse> {
         val encoded = URLEncoder.encode(query.trim(), "UTF-8")
-        val doc = app.get("$mainUrl/?s=$encoded").document
-        return parseItems(doc, "div.listupd article.bs")
+        val doc = app.get("$mainUrl/?s=$encoded", headers = headers).document
+        return parseItems(doc, ".listupd article.bs")
     }
 
     override suspend fun load(url: String): LoadResponse {
         val fullUrl = fixUrl(url)
-        val doc = app.get(fullUrl).document
+        val doc = app.get(fullUrl, headers = headers).document
 
         val breadcrumbSeries = doc.selectFirst(".ts-breadcrumb [itemprop=itemListElement]:nth-child(2) a [itemprop=name]")?.text()?.trim()
             ?: doc.selectFirst(".ts-breadcrumb [itemprop=itemListElement]:nth-child(2) a")?.text()?.trim()
@@ -160,7 +191,7 @@ class Anichin : MainAPI() {
             // Fallback to series page from breadcrumbs if applicable
             val seriesHref = doc.selectFirst(".ts-breadcrumb [itemprop=itemListElement]:nth-child(2) a")?.attr("href")?.let { fixUrl(it) }
             if (seriesHref != null && seriesHref != fullUrl) {
-                val seriesDoc = app.get(seriesHref).document
+                val seriesDoc = app.get(seriesHref, headers = headers).document
                 seriesDoc.select(".eplister ul li a").mapNotNull { a ->
                     val epHref = fixUrl(a.attr("href"))
                     val epTitle = a.selectFirst(".epl-title")?.text()?.trim()?.ifBlank { null }
@@ -190,6 +221,7 @@ class Anichin : MainAPI() {
             return newAnimeLoadResponse(title, fullUrl, tvType) {
                 engName = title
                 posterUrl = poster
+                posterHeaders = this@Anichin.posterHeaders
                 addEpisodes(DubStatus.Subbed, sortedEpisodes)
                 showStatus = status
                 this.year = year
@@ -200,6 +232,7 @@ class Anichin : MainAPI() {
 
         return newMovieLoadResponse(title, fullUrl, TvType.AnimeMovie, fullUrl) {
             this.posterUrl = poster
+            this.posterHeaders = this@Anichin.posterHeaders
             this.plot = synopsis
             this.tags = tags
         }
@@ -364,7 +397,7 @@ class Anichin : MainAPI() {
         subtitleCallback: (SubtitleFile) -> Unit,
         callback: (ExtractorLink) -> Unit
     ): Boolean {
-        val doc = app.get(fixUrl(data)).document
+        val doc = app.get(fixUrl(data), headers = headers).document
 
         doc.select("#embed_holder iframe[src], .player-embed iframe[src], #pembed iframe[src]").forEach { iframe ->
             val src = iframe.attr("src").trim().ifBlank { return@forEach }

@@ -38,23 +38,56 @@ class ArrowTV : MainAPI() {
     )
 
     override val mainPage = mainPageOf(
+        "trending" to "Trending Minggu Ini",
         "movie" to "Film Terbaru",
         "tv" to "Serial TV",
-        "anime" to "Anime"
+        "anime" to "Anime",
+        "netflix" to "Netflix",
+        "hbo" to "HBO Max",
+        "prime" to "Amazon Prime Video",
+        "disney" to "Disney+",
+        "crunchyroll" to "Crunchyroll"
     )
 
     override suspend fun getMainPage(page: Int, request: MainPageRequest): HomePageResponse {
-        val api = when (request.data) {
-            "movie" -> "$mainUrl/api/categories?genre=&type=movie&page=$page"
-            "tv" -> "$mainUrl/api/categories?genre=&type=tv&page=$page"
-            // Tidak ada type "anime" di API; anime = serial bergenre Animation (16).
-            else -> "$mainUrl/api/categories?genre=16&type=tv&page=$page"
+        // Endpoint nyata yang dipakai frontend ArrowTV (diverifikasi):
+        // - /api/categories?genre=&type=movie|tv&page=N  -> {results,total_pages} (genre browse)
+        // - /api/trending?window=week                    -> [ ...items ] (tanpa pagination)
+        // - /api/platform?platform=<key>&type=movie|tv&page=N -> {results,total_pages}
+        // CATATAN: /api/categories MENGABAIKAN param sort/country/provider, jadi jangan pakai itu.
+        val key = request.data
+        if (key == "trending") {
+            val arr = runCatching { JSONArray(app.get("$mainUrl/api/trending?window=week", headers = ua).text) }.getOrNull()
+                ?: return newHomePageResponse(request, emptyList(), false)
+            val items = (0 until arr.length()).mapNotNull { i ->
+                arr.optJSONObject(i)?.let { toSearchResponse(it, null) }
+            }
+            return newHomePageResponse(request, items, false)
         }
+
+        val isPlatform = key in PLATFORM_KEYS
+        val api = if (isPlatform) {
+            val platformType = if (key == "crunchyroll") "tv" else "movie"
+            "$mainUrl/api/platform?platform=$key&type=$platformType&page=$page"
+        } else {
+            val baseQuery = when (key) {
+                "movie" -> "genre=&type=movie"
+                "tv" -> "genre=&type=tv"
+                "anime" -> "genre=16&type=tv" // anime = serial bergenre Animation (16)
+                else -> "genre=&type=tv"
+            }
+            "$mainUrl/api/categories?$baseQuery&page=$page"
+        }
+
         val json = runCatching { JSONObject(app.get(api, headers = ua).text) }.getOrNull()
         val results = json?.optJSONArray("results") ?: JSONArray()
         val totalPages = json?.optInt("total_pages", 0) ?: 0
+        val kind = when {
+            key == "movie" || (isPlatform && key != "crunchyroll") -> "movie"
+            else -> "tv"
+        }
         val items = (0 until results.length()).mapNotNull { i ->
-            results.optJSONObject(i)?.let { toSearchResponse(it, request.data) }
+            results.optJSONObject(i)?.let { toSearchResponse(it, kind) }
         }
         return newHomePageResponse(request, items, page < totalPages)
     }
@@ -231,5 +264,9 @@ class ArrowTV : MainAPI() {
         private const val PLAYER_API = "https://punkflix.net"
         private const val USER_AGENT =
             "Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Mobile Safari/537.36"
+        // Key platform sesuai frontend ArrowTV (/api/platform?platform=<key>&type=movie|tv)
+        private val PLATFORM_KEYS = setOf(
+            "netflix", "prime", "disney", "apple", "hulu", "hbo", "paramount", "peacock", "crunchyroll", "starz", "amc"
+        )
     }
 }

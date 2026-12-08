@@ -1,4 +1,4 @@
-version = 1
+version = 2
 
 cloudstream {
     description = "Anime dan OVA subtitle Indonesia dari otakudesu.blog"
