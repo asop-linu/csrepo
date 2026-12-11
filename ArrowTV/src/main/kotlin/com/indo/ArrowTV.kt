@@ -4,6 +4,7 @@ import com.lagradost.cloudstream3.*
 import com.lagradost.cloudstream3.utils.ExtractorLink
 import com.lagradost.cloudstream3.utils.ExtractorLinkType
 import com.lagradost.cloudstream3.utils.newExtractorLink
+import java.net.URLDecoder
 import java.net.URLEncoder
 import org.json.JSONArray
 import org.json.JSONObject
@@ -11,11 +12,13 @@ import org.json.JSONObject
 /**
  * ArrowTV (arrowtv.net) — katalog TMDB + player iframe player.cinezo.live.
  *
- * Sumber stream diambil dari endpoint JSON milik player:
- *  - film : https://punkflix.net/movie/{tmdbId}.json
- *  - serial: https://punkflix.net/tv/{tmdbId}/{season}/{episode}.json
- * Keduanya mengembalikan master HLS di media.punkflix.net yang hanya mau
- * dilayani bila Referer-nya player.cinezo.live.
+ * Endpoint lama punkflix.net/movie/{tmdbId}.json sudah mati ("movie not found").
+ * Player sekarang memakai backend proxy; semua URL hanya mau dilayani bila
+ * Referer-nya player.cinezo.live:
+ *  - film : {FLIKHUB}/movie?id={tmdbId}  (SSE, multi-sumber: dash/mp4/hls)
+ *  - serial: {FLIKHUB}/tv?id={tmdbId}&season={s}&episode={e}  (SSE)
+ *  - cadangan JSON: {YENIME}/movie|tv?...&mode=json&sources=zendaya&hevc=1
+ *  - cadangan TV  : punkflix.net/tv/{tmdbId}/{s}/{e}.json  -> stream.hls (legacy, masih hidup)
  */
 class ArrowTV : MainAPI() {
     override var mainUrl = "https://arrowtv.net"
@@ -37,6 +40,11 @@ class ArrowTV : MainAPI() {
         "Referer" to "$PLAYER_URL/"
     )
 
+    private val proxyHeaders = mapOf(
+        "User-Agent" to USER_AGENT,
+        "Accept" to "application/json, text/plain, */*"
+    )
+
     override val mainPage = mainPageOf(
         "trending" to "Trending Minggu Ini",
         "movie" to "Film Terbaru",
@@ -46,7 +54,13 @@ class ArrowTV : MainAPI() {
         "hbo" to "HBO Max",
         "prime" to "Amazon Prime Video",
         "disney" to "Disney+",
-        "crunchyroll" to "Crunchyroll"
+        "crunchyroll" to "Crunchyroll",
+        "movie-horror" to "Film Horror",
+        "movie-action" to "Film Action",
+        "movie-drama" to "Film Drama",
+        "anime-drama" to "Drama Anime",
+        "anime-comedy" to "Comedy Anime",
+        "anime-action" to "Action Anime"
     )
 
     override suspend fun getMainPage(page: Int, request: MainPageRequest): HomePageResponse {
@@ -74,6 +88,12 @@ class ArrowTV : MainAPI() {
                 "movie" -> "genre=&type=movie"
                 "tv" -> "genre=&type=tv"
                 "anime" -> "genre=16&type=tv" // anime = serial bergenre Animation (16)
+                "movie-horror" -> "genre=27&type=movie"
+                "movie-action" -> "genre=28&type=movie"
+                "movie-drama" -> "genre=18&type=movie"
+                "anime-drama" -> "genre=16,18&type=tv"
+                "anime-comedy" -> "genre=16,35&type=tv"
+                "anime-action" -> "genre=16,10759&type=tv"
                 else -> "genre=&type=tv"
             }
             "$mainUrl/api/categories?$baseQuery&page=$page"
@@ -83,7 +103,7 @@ class ArrowTV : MainAPI() {
         val results = json?.optJSONArray("results") ?: JSONArray()
         val totalPages = json?.optInt("total_pages", 0) ?: 0
         val kind = when {
-            key == "movie" || (isPlatform && key != "crunchyroll") -> "movie"
+            key == "movie" || key.startsWith("movie-") || (isPlatform && key != "crunchyroll") -> "movie"
             else -> "tv"
         }
         val items = (0 until results.length()).mapNotNull { i ->
@@ -158,55 +178,145 @@ class ArrowTV : MainAPI() {
     ): Boolean {
         val isTv = data.contains("/tv/")
         val id = Regex("/(?:movie|tv)/(\\d+)").find(data)?.groupValues?.get(1) ?: return false
+        val season = if (isTv) Regex("[?&]season=(\\d+)").find(data)?.groupValues?.get(1) ?: "1" else "0"
+        val episode = if (isTv) Regex("[?&]episode=(\\d+)").find(data)?.groupValues?.get(1) ?: "1" else "0"
+        val embed = if (isTv) "$PLAYER_URL/embed/tv/$id/$season/$episode" else "$PLAYER_URL/embed/movie/$id"
 
-        val jsonUrl = if (isTv) {
-            val season = Regex("[?&]season=(\\d+)").find(data)?.groupValues?.get(1) ?: "1"
-            val episode = Regex("[?&]episode=(\\d+)").find(data)?.groupValues?.get(1) ?: "1"
-            "$PLAYER_API/tv/$id/$season/$episode.json"
-        } else {
-            "$PLAYER_API/movie/$id.json"
+        val emitted = mutableSetOf<String>()
+
+        suspend fun emit(srcKey: String, srcLabel: String?, url: String?, type: String?, quality: Int) {
+            if (url.isNullOrBlank() || !emitted.add(url)) return
+            val linkType = when {
+                type.equals("dash", true) || url.contains(".mpd", true) -> ExtractorLinkType.DASH
+                type.equals("hls", true) || type.equals("m3u8", true) || url.contains(".m3u8", true) ->
+                    ExtractorLinkType.M3U8
+                else -> ExtractorLinkType.VIDEO
+            }
+            val label = srcLabel?.takeIf { it.isNotBlank() } ?: srcKey.ifBlank { "ArrowTV" }
+            val q = quality.takeIf { it > 0 } ?: heightFromUrl(url)
+            callback(
+                newExtractorLink(
+                    name,
+                    if (q > 0) "$name $label ${q}p" else "$name $label",
+                    url,
+                    type = linkType
+                ) {
+                    this.referer = "$PLAYER_URL/"
+                    this.headers = streamHeaders
+                    if (q > 0) this.quality = q
+                }
+            )
         }
 
-        val body = runCatching {
-            app.get(jsonUrl, headers = streamHeaders, referer = "$PLAYER_URL/").text
-        }.getOrNull() ?: return false
+        var found = false
 
-        val json = runCatching { JSONObject(body) }.getOrNull() ?: return false
-        val stream = json.optJSONObject("stream") ?: return false
-        val streamUrl = stream.optString("hls").ifBlank { stream.optString("original") }
-        if (streamUrl.isBlank()) return false
-
-        val resolution = json.optJSONObject("quality")?.optString("resolution").orEmpty()
-        val height = resolution.substringAfter('x', "").toIntOrNull() ?: 0
-
-        callback(
-            newExtractorLink(
-                name,
-                if (height > 0) "$name ${height}p" else name,
-                streamUrl,
-                type = ExtractorLinkType.M3U8
-            ) {
-                this.referer = "$PLAYER_URL/"
-                this.headers = streamHeaders
-                if (height > 0) this.quality = height
+        // 1) flikhub SSE: agregator multi-sumber (dash / mp4 / hls).
+        val flikhubPath = if (isTv) {
+            "$FLIKHUB_API/tv?id=$id&season=$season&episode=$episode"
+        } else {
+            "$FLIKHUB_API/movie?id=$id"
+        }
+        val sse = runCatching {
+            app.get(flikhubPath, headers = proxyHeaders + mapOf("Accept" to "text/event-stream"), referer = embed).text
+        }.getOrNull()
+        if (sse != null) {
+            for (rawLine in sse.lineSequence()) {
+                val line = rawLine.trim()
+                if (!line.startsWith("data:")) continue
+                val payload = line.removePrefix("data:").trim()
+                val obj = runCatching { JSONObject(payload) }.getOrNull() ?: continue
+                if (obj.optString("type") != "source") continue
+                val src = obj.optJSONObject("source") ?: continue
+                val srcKey = src.optString("source")
+                val srcLabel = src.optString("label")
+                val srcUrl = src.optString("url")
+                if (srcUrl.isNotBlank()) {
+                    emit(srcKey, srcLabel, srcUrl, src.optString("type"), 0)
+                    found = true
+                } else {
+                    val qualities = src.optJSONObject("qualities") ?: continue
+                    for (key in qualities.keys()) {
+                        val item = qualities.optJSONObject(key) ?: continue
+                        val itemUrl = item.optString("url")
+                        if (itemUrl.isBlank()) continue
+                        emit(srcKey, srcLabel, itemUrl, item.optString("type"), heightFromUrl(key))
+                        found = true
+                    }
+                }
             }
-        )
+        }
 
-        val subtitles = json.optJSONArray("subtitles")
-        if (subtitles != null) {
-            for (i in 0 until subtitles.length()) {
-                val sub = subtitles.optJSONObject(i) ?: continue
-                val subUrl = sub.optString("url")
+        // 2) yenime JSON: satu sumber per panggilan.
+        if (!found) {
+            val yenimePath = if (isTv) {
+                "$YENIME_API/tv?id=$id&season=$season&episode=$episode&mode=json&sources=zendaya&hevc=1"
+            } else {
+                "$YENIME_API/movie?id=$id&mode=json&sources=zendaya&hevc=1"
+            }
+            val body = runCatching {
+                app.get(yenimePath, headers = proxyHeaders, referer = embed).text
+            }.getOrNull()
+            val src = body?.let { runCatching { JSONObject(it).optJSONObject("source") }.getOrNull() }
+            if (src != null) {
+                val srcUrl = src.optString("url")
+                if (srcUrl.isNotBlank()) {
+                    emit(src.optString("source"), src.optString("label"), srcUrl, src.optString("type"), 0)
+                    found = true
+                }
+            }
+        }
+
+        // 3) punkflix legacy JSON (TV masih hidup, HLS).
+        if (!found && isTv) {
+            val body = runCatching {
+                app.get("$PUNKFLIX_API/tv/$id/$season/$episode.json", headers = streamHeaders, referer = "$PLAYER_URL/").text
+            }.getOrNull()
+            val json = body?.let { runCatching { JSONObject(it) }.getOrNull() }
+            val stream = json?.optJSONObject("stream")
+            val hls = stream?.optString("hls")?.ifBlank { stream.optString("original") }
+            if (!hls.isNullOrBlank()) {
+                val resolution = json.optJSONObject("quality")?.optString("resolution").orEmpty()
+                val height = resolution.substringAfter('x', "").toIntOrNull() ?: 0
+                emit("punkflix", "HLS", hls, "hls", height)
+                found = true
+            }
+        }
+
+        // Subtitle (best effort, tidak menggagalkan playlist bila kosong).
+        val subtitlePath = if (isTv) {
+            "$FLIKHUB_API/subtitles/tv/$id/$season/$episode"
+        } else {
+            "$FLIKHUB_API/subtitles/movie/$id"
+        }
+        val subBody = runCatching {
+            app.get(subtitlePath, headers = proxyHeaders, referer = embed).text
+        }.getOrNull()
+        val subs = subBody?.let { runCatching { JSONArray(it) }.getOrNull() }
+        if (subs != null) {
+            for (i in 0 until subs.length()) {
+                val sub = subs.optJSONObject(i) ?: continue
+                val subUrl = sub.optString("file")
+                    .ifBlank { sub.optString("url") }
                     .ifBlank { sub.optString("src") }
-                    .ifBlank { sub.optString("path") }
                 if (subUrl.isBlank()) continue
-                val label = sub.optString("label")
-                    .ifBlank { sub.optString("language") }
-                    .ifBlank { sub.optString("lang") }
+                val label = sub.optString("label").ifBlank { sub.optString("language") }
                 subtitleCallback(newSubtitleFile(label.ifBlank { "Subtitle" }, subUrl))
             }
         }
-        return true
+
+        return found
+    }
+
+    /** Ambil tinggi (px) dari URL stream proxy: `_480_h265_`, `/720/index`, `1080p`. */
+    private fun heightFromUrl(raw: String): Int {
+        if (raw.isBlank()) return 0
+        val decoded = runCatching { URLDecoder.decode(raw, "UTF-8") }.getOrDefault(raw)
+        val bare = decoded.trim().toIntOrNull()
+        if (bare != null) return if (bare in 240..2160) bare else 0
+        val match = Regex("[_/](\\d{3,4})(?:_h\\d{3}|/index|p\\b)", RegexOption.IGNORE_CASE).find(decoded)
+            ?: return 0
+        val height = match.groupValues[1].toIntOrNull() ?: return 0
+        return if (height in 240..2160) height else 0
     }
 
     private suspend fun fetchEpisodes(id: String, season: Int): List<Episode> {
@@ -261,7 +371,10 @@ class ArrowTV : MainAPI() {
 
     companion object {
         private const val PLAYER_URL = "https://player.cinezo.live"
-        private const val PLAYER_API = "https://punkflix.net"
+        // Backend proxy player.cinezo.live (rotasi domain — lihat spec extractor-pipeline).
+        private const val FLIKHUB_API = "https://proxy1.flikhub.net"
+        private const val YENIME_API = "https://proxy.yenime.net"
+        private const val PUNKFLIX_API = "https://punkflix.net"
         private const val USER_AGENT =
             "Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Mobile Safari/537.36"
         // Key platform sesuai frontend ArrowTV (/api/platform?platform=<key>&type=movie|tv)

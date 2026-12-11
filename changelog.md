@@ -2,6 +2,24 @@
 
 Semua perubahan pada repositori ini tercatat berdasarkan Conventional Commits.
 
+## 2026-12-12 - ArrowTV: kategori genre mainpage & perbaikan pipeline ekstraktor
+
+### Added
+
+- **ArrowTV** – 6 kategori genre di mainpage: Film Horror (`genre=27&type=movie`), Film Action (`28`), Film Drama (`18`), Drama Anime (`16,18&type=tv`), Comedy Anime (`16,35`), Action Anime (`16,10759`). Paginasi mengikuti `total_pages` API.
+
+### Fixed
+
+- **ArrowTV (root cause)** – semua link film/serial gagal karena endpoint JSON lama `punkflix.net/movie/{id}.json` sudah mati (`movie not found`); `player.cinezo.live` sebenarnya masih hidup sebagai host embed/Referer (kesan 403 muncul saat Referer tidak dikirim).
+  - `loadLinks()` sekarang berurutan: (1) agregator SSE `proxy1.flikhub.net/movie|tv?id=...` (multi-sumber: dash/mp4/hls), (2) JSON sumber tunggal `proxy.yenime.net` (`mode=json&sources=zendaya&hevc=1`), (3) JSON legacy `punkflix.net/tv/{id}/{s}/{e}.json` (khusus serial, `stream.hls`).
+  - Satu `ExtractorLink` per sumber (DASH/M3U8/VIDEO), dedupe per URL, `Referer: https://player.cinezo.live/`; resolusi diparse dari URL bila backend tidak memberi kualitas.
+  - Subtitle diambil terpisah dari `proxy1.flikhub.net/subtitles/...` (best effort; kegagalan subtitle tidak menghapus link video).
+  - Total gagal → `loadLinks()` mengembalikan `false` tanpa link palsu.
+
+### Version
+
+- ArrowTV 3 -> 4
+
 ## 2026-12-09 - fix: Otakudesu genre kosong & AnimeIndo Harem kosong
 
 ### Fixed
