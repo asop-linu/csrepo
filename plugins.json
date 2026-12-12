@@ -370,26 +370,6 @@
     "name": "PusatFilm"
   },
   {
-    "iconUrl": "https://www.google.com/s2/favicons?domain=http://159.89.250.250&sz=%size%",
-    "apiVersion": 1,
-    "repositoryUrl": "https://github.com/asop-linu/csrepo",
-    "fileSize": 20679,
-    "status": 1,
-    "language": "id",
-    "authors": [
-      "asop-linu"
-    ],
-    "tvTypes": [
-      "Movie",
-      "TvSeries"
-    ],
-    "version": 4,
-    "internalName": "Rebahin",
-    "description": "Film dan serial TV dari rebahin.cam",
-    "url": "https://raw.githubusercontent.com/asop-linu/csrepo/builds/Rebahin.cs3",
-    "name": "Rebahin"
-  },
-  {
     "iconUrl": "https://www.google.com/s2/favicons?domain=sarangfilm.co&sz=%size%",
     "apiVersion": 1,
     "repositoryUrl": "https://github.com/asop-linu/csrepo",
