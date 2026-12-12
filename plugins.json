@@ -45,7 +45,7 @@
     "iconUrl": "https://www.google.com/s2/favicons?domain=https://arrowtv.net&sz=%size%",
     "apiVersion": 1,
     "repositoryUrl": "https://github.com/asop-linu/csrepo",
-    "fileSize": 31087,
+    "fileSize": 31617,
     "status": 1,
     "language": "en",
     "authors": [
@@ -56,14 +56,14 @@
       "TvSeries",
       "Anime"
     ],
-    "version": 4,
+    "version": 5,
     "internalName": "ArrowTV",
     "description": "Film, serial TV, dan anime dari arrowtv.net",
     "url": "https://raw.githubusercontent.com/asop-linu/csrepo/builds/ArrowTV.cs3",
     "name": "ArrowTV"
   },
   {
-    "iconUrl": "https://www.google.com/s2/favicons?domain=https://blurayufr.site&sz=%size%",
+    "iconUrl": "https://www.google.com/s2/favicons?domain=blurayufr.site&sz=%size%",
     "apiVersion": 1,
     "repositoryUrl": "https://github.com/asop-linu/csrepo",
     "fileSize": 28319,
@@ -76,31 +76,11 @@
       "Movie",
       "TvSeries"
     ],
-    "version": 1,
+    "version": 2,
     "internalName": "BlurayUFR",
     "description": "Film dan serial TV dari blurayufr.site",
     "url": "https://raw.githubusercontent.com/asop-linu/csrepo/builds/BlurayUFR.cs3",
     "name": "BlurayUFR"
-  },
-  {
-    "iconUrl": "https://www.google.com/s2/favicons?domain=https://ca3d.site&sz=%size%",
-    "apiVersion": 1,
-    "repositoryUrl": "https://github.com/asop-linu/csrepo",
-    "fileSize": 18547,
-    "status": 1,
-    "language": "id",
-    "authors": [
-      "asop-linu"
-    ],
-    "tvTypes": [
-      "Anime",
-      "AnimeMovie"
-    ],
-    "version": 1,
-    "internalName": "CA3D",
-    "description": "Anime subtitle Indonesia dari ca3d.site",
-    "url": "https://raw.githubusercontent.com/asop-linu/csrepo/builds/CA3D.cs3",
-    "name": "CA3D"
   },
   {
     "iconUrl": "https://www.google.com/s2/favicons?domain=https://donghive.vip&sz=%size%",
@@ -146,7 +126,7 @@
     "iconUrl": "https://www.google.com/s2/favicons?domain=klikxxi.shop&sz=%size%",
     "apiVersion": 1,
     "repositoryUrl": "https://github.com/asop-linu/csrepo",
-    "fileSize": 31256,
+    "fileSize": 31509,
     "status": 1,
     "language": "id",
     "authors": [
@@ -156,7 +136,7 @@
       "Movie",
       "TvSeries"
     ],
-    "version": 2,
+    "version": 3,
     "internalName": "KlikXXI",
     "description": "Film & serial TV dari klikxxi.app",
     "url": "https://raw.githubusercontent.com/asop-linu/csrepo/builds/KlikXXI.cs3",
@@ -166,7 +146,7 @@
     "iconUrl": "https://www.google.com/s2/favicons?domain=https://kuramanime.ink&sz=%size%",
     "apiVersion": 1,
     "repositoryUrl": "https://github.com/asop-linu/csrepo",
-    "fileSize": 24964,
+    "fileSize": 25204,
     "status": 1,
     "language": "id",
     "authors": [
@@ -177,7 +157,7 @@
       "OVA",
       "Anime"
     ],
-    "version": 6,
+    "version": 7,
     "internalName": "Kuramanime",
     "description": "Anime, OVA, dan anime movie dari kuramanime.ing",
     "url": "https://raw.githubusercontent.com/asop-linu/csrepo/builds/Kuramanime.cs3",
@@ -187,7 +167,7 @@
     "iconUrl": "https://www.google.com/s2/favicons?domain=https://kuronime.sbs&sz=%size%",
     "apiVersion": 1,
     "repositoryUrl": "https://github.com/asop-linu/csrepo",
-    "fileSize": 25561,
+    "fileSize": 27604,
     "status": 1,
     "language": "id",
     "authors": [
@@ -198,7 +178,7 @@
       "OVA",
       "Anime"
     ],
-    "version": 3,
+    "version": 4,
     "internalName": "Kuronime",
     "description": "Anime, OVA, dan anime movie dari kuronime.sbs",
     "url": "https://raw.githubusercontent.com/asop-linu/csrepo/builds/Kuronime.cs3",
@@ -270,7 +250,7 @@
     "iconUrl": "https://www.google.com/s2/favicons?domain=new39.ngefilm.site&sz=%size%",
     "apiVersion": 1,
     "repositoryUrl": "https://github.com/asop-linu/csrepo",
-    "fileSize": 32943,
+    "fileSize": 33275,
     "status": 1,
     "language": "id",
     "authors": [
@@ -280,7 +260,7 @@
       "Movie",
       "TvSeries"
     ],
-    "version": 3,
+    "version": 4,
     "internalName": "NGEFILM21",
     "description": "Film & serial TV dari ngefilm.site",
     "url": "https://raw.githubusercontent.com/asop-linu/csrepo/builds/NGEFILM21.cs3",
@@ -290,28 +270,7 @@
     "iconUrl": "https://www.google.com/s2/favicons?domain=https://nimegami.id&sz=%size%",
     "apiVersion": 1,
     "repositoryUrl": "https://github.com/asop-linu/csrepo",
-    "fileSize": 23071,
-    "status": 1,
-    "language": "id",
-    "authors": [
-      "asop-linu"
-    ],
-    "tvTypes": [
-      "AnimeMovie",
-      "OVA",
-      "Anime"
-    ],
-    "version": 3,
-    "internalName": "Nimegami",
-    "description": "Anime, OVA, dan anime movie dari nimegami.id",
-    "url": "https://raw.githubusercontent.com/asop-linu/csrepo/builds/Nimegami.cs3",
-    "name": "Nimegami"
-  },
-  {
-    "iconUrl": "https://www.google.com/s2/favicons?domain=https://oploverz.mov&sz=%size%",
-    "apiVersion": 1,
-    "repositoryUrl": "https://github.com/asop-linu/csrepo",
-    "fileSize": 29979,
+    "fileSize": 23120,
     "status": 1,
     "language": "id",
     "authors": [
@@ -323,6 +282,27 @@
       "Anime"
     ],
     "version": 4,
+    "internalName": "Nimegami",
+    "description": "Anime, OVA, dan anime movie dari nimegami.id",
+    "url": "https://raw.githubusercontent.com/asop-linu/csrepo/builds/Nimegami.cs3",
+    "name": "Nimegami"
+  },
+  {
+    "iconUrl": "https://www.google.com/s2/favicons?domain=https://oploverz.mov&sz=%size%",
+    "apiVersion": 1,
+    "repositoryUrl": "https://github.com/asop-linu/csrepo",
+    "fileSize": 33090,
+    "status": 1,
+    "language": "id",
+    "authors": [
+      "asop-linu"
+    ],
+    "tvTypes": [
+      "AnimeMovie",
+      "OVA",
+      "Anime"
+    ],
+    "version": 5,
     "internalName": "Oploverz",
     "description": "Anime, OVA, dan anime movie dari oploverz.mov",
     "url": "https://raw.githubusercontent.com/asop-linu/csrepo/builds/Oploverz.cs3",
@@ -353,27 +333,7 @@
     "iconUrl": "https://www.google.com/s2/favicons?domain=https://new1.pusatfilm21info.com&sz=%size%",
     "apiVersion": 1,
     "repositoryUrl": "https://github.com/asop-linu/csrepo",
-    "fileSize": 26476,
-    "status": 1,
-    "language": "id",
-    "authors": [
-      "asop-linu"
-    ],
-    "tvTypes": [
-      "Movie",
-      "TvSeries"
-    ],
-    "version": 1,
-    "internalName": "PusatFilm",
-    "description": "Film dan serial TV dari pusatfilm21info.com",
-    "url": "https://raw.githubusercontent.com/asop-linu/csrepo/builds/PusatFilm.cs3",
-    "name": "PusatFilm"
-  },
-  {
-    "iconUrl": "https://www.google.com/s2/favicons?domain=sarangfilm.co&sz=%size%",
-    "apiVersion": 1,
-    "repositoryUrl": "https://github.com/asop-linu/csrepo",
-    "fileSize": 31345,
+    "fileSize": 26983,
     "status": 1,
     "language": "id",
     "authors": [
@@ -384,6 +344,26 @@
       "TvSeries"
     ],
     "version": 2,
+    "internalName": "PusatFilm",
+    "description": "Film dan serial TV dari pusatfilm21info.com",
+    "url": "https://raw.githubusercontent.com/asop-linu/csrepo/builds/PusatFilm.cs3",
+    "name": "PusatFilm"
+  },
+  {
+    "iconUrl": "https://www.google.com/s2/favicons?domain=sarangfilm.dev&sz=%size%",
+    "apiVersion": 1,
+    "repositoryUrl": "https://github.com/asop-linu/csrepo",
+    "fileSize": 31569,
+    "status": 1,
+    "language": "id",
+    "authors": [
+      "asop-linu"
+    ],
+    "tvTypes": [
+      "Movie",
+      "TvSeries"
+    ],
+    "version": 3,
     "internalName": "Sarangfilm",
     "description": "Film & serial TV dari sarangfilm.co",
     "url": "https://raw.githubusercontent.com/asop-linu/csrepo/builds/Sarangfilm.cs3",
@@ -414,7 +394,7 @@
     "iconUrl": "https://www.google.com/s2/favicons?domain=https://x6.sokuja.uk&sz=%size%",
     "apiVersion": 1,
     "repositoryUrl": "https://github.com/asop-linu/csrepo",
-    "fileSize": 25185,
+    "fileSize": 25353,
     "status": 1,
     "language": "id",
     "authors": [
@@ -425,17 +405,17 @@
       "OVA",
       "Anime"
     ],
-    "version": 4,
+    "version": 5,
     "internalName": "Sokuja",
     "description": "Anime, OVA, dan anime movie dari sokuja.uk",
     "url": "https://raw.githubusercontent.com/asop-linu/csrepo/builds/Sokuja.cs3",
     "name": "Sokuja"
   },
   {
-    "iconUrl": "https://www.google.com/s2/favicons?domain=rotator.wgfilm21.net&sz=%size%",
+    "iconUrl": "https://www.google.com/s2/favicons?domain=wgfilm21.net&sz=%size%",
     "apiVersion": 1,
     "repositoryUrl": "https://github.com/asop-linu/csrepo",
-    "fileSize": 31471,
+    "fileSize": 31650,
     "status": 1,
     "language": "id",
     "authors": [
@@ -445,30 +425,10 @@
       "Movie",
       "TvSeries"
     ],
-    "version": 2,
+    "version": 3,
     "internalName": "WGFilm21",
     "description": "Film & serial TV dari wgfilm21.net",
     "url": "https://raw.githubusercontent.com/asop-linu/csrepo/builds/WGFilm21.cs3",
     "name": "WGFilm21"
-  },
-  {
-    "iconUrl": "https://www.google.com/s2/favicons?domain=https://yunshanid.site&sz=%size%",
-    "apiVersion": 1,
-    "repositoryUrl": "https://github.com/asop-linu/csrepo",
-    "fileSize": 23349,
-    "status": 1,
-    "language": "id",
-    "authors": [
-      "asop-linu"
-    ],
-    "tvTypes": [
-      "Anime",
-      "AnimeMovie"
-    ],
-    "version": 2,
-    "internalName": "YunshanID",
-    "description": "Anime dan anime movie dari yunshanid.site",
-    "url": "https://raw.githubusercontent.com/asop-linu/csrepo/builds/YunshanID.cs3",
-    "name": "YunshanID"
   }
 ]
