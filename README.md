@@ -77,7 +77,6 @@
 | MovieBox | [themoviebox.org](https://themoviebox.org) | ✅ Stable |
 | NGEFILM21 | [new39.ngefilm.site](https://new39.ngefilm.site) | ✅ Stable |
 | PusatFilm | [new1.pusatfilm21info.com](https://new1.pusatfilm21info.com) | ✅ Stable |
-| Rebahin | [rebahin.cam](https://rebahin.cam) | ✅ Stable |
 | Sarangfilm | [sarangfilm.co](https://sarangfilm.co) | ✅ Stable |
 | Sflix | [sflix.film](https://sflix.film) | ✅ Stable |
 | WGFilm21 | [rotator.wgfilm21.net](https://rotator.wgfilm21.net) | ✅ Stable |

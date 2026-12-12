@@ -2,7 +2,7 @@
 
 ## What this repo is
 
-MiraCsX: a CloudStream 4 extension repo — 27 Android-library modules, one per Indonesian streaming site. Each module compiles to a `.cs3` plugin consumed by the CloudStream app. It is not an app; there is no single runnable target.
+MiraCsX: a CloudStream 4 extension repo — 25 Android-library modules, one per Indonesian streaming site. Each module compiles to a `.cs3` plugin consumed by the CloudStream app. It is not an app; there is no single runnable target.
 
 Branches:
 - `main` — source only. Never commit `.cs3`, `plugins.json`, or CI artifacts here.
@@ -24,7 +24,7 @@ source /home/lrdnet/tools/env.sh    # JDK 17 (~/tools/jdk-17.0.21.1+2) + ANDROID
 
 - Compile one module: `./gradlew :Idlix:assembleDebug` (~30s–3min; good enough for verification)
 - Build `.cs3` for all modules (what CI does): `./gradlew make makePluginsJson`
-- CI excludes unstable modules via `UNSTABLE_MODULES` env in `.github/workflows/build.yml` (currently: `GfyMultimedx Indomax21`), skipping `:<m>:make :<m>:writeCacheEntry`. Keep this list in sync with the ⚠️/🧪 status in README.md. When a module stabilizes, remove it there.
+- CI excludes unstable modules by reading `unstable-modules.list` in `.github/workflows/build.yml` (currently: `GfyMultimedx Indomax21`), skipping `:<m>:make :<m>:writeCacheEntry`. Keep `unstable-modules.list` in sync with the ⚠️/🧪 status in README.md. When a module stabilizes, remove it there. `modules.txt` is the full module name list for reference.
 - After any local build, clean generated dirs: `rm -rf */build .gradle` (they're gitignored, but keep the tree clean).
 
 ## Conventions

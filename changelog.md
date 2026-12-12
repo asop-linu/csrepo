@@ -2,6 +2,12 @@
 
 Semua perubahan pada repositori ini tercatat berdasarkan Conventional Commits.
 
+## 2026-12-12 - hapus Rebahin
+
+### Removed
+
+- **Rebahin** – plugin dihapus dari repo (`Rebahin/`), dihapus dari `modules.txt` dan tabel status `README.md`. Riwayat perubahan Rebahin tetap ada di entri changelog sebelumnya.
+
 ## 2026-12-12 - fitur mainpage & Indomax21 improvements
 
 ### Added
