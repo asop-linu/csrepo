@@ -2,6 +2,41 @@
 
 Semua perubahan pada repositori ini tercatat berdasarkan Conventional Commits.
 
+## 2026-12-12 - fitur mainpage & Indomax21 improvements
+
+### Added
+
+- **Indomax21** – 12 section mainpage (Terbaru, Film, Serial TV, Action, Drama, Horor, Komedi, Anime, Donghua, Box Office, Indonesia, Korea); `supportedTypes` ditambah `TvSeries`; `load()` mendeteksi series & daftar episode dari `/eps/`; `loadLinks` multi-server iterasi (`#p1..#p5` AJAX tabs + `?player=N`) + `extractGeneric` best-effort untuk host tak dikenal; versi 2.
+- **KlikXXI** – mainUrl `klikxxi.app`; 8 section (Film Terbaru, Series TV, Action, Drama, Horor, Komedi, Korea, Dracin); `supportedTypes` ditambah `TvSeries`.
+- **Sarangfilm** – 11 section (Film Terbaru, Series TV, 6 genre + 2 country); `supportedTypes` ditambah `TvSeries`.
+- **WGFilm21** – 12 section (Film Terbaru, Series TV, 9 genre + Box Office + Anime + 2 country); `supportedTypes` ditambah `TvSeries`.
+- **NGEFILM21** – 8 section (Film Terbaru, Series TV, 7 country); `supportedTypes` ditambah `TvSeries`.
+- **BlurayUFR** – 12 section (Film Terbaru, TV Series, 6 genre + 3 country); sudah stabil `TvSeries`.
+- **Donghub** – 13 section (Popular Today + 10 genre); parser `getMainPage` fallback ke `div.listupd article.bs` pada genre page.
+- **PusatFilm** – 9 section (Home + Film Populer + Film Terbaru + Serial Populer + Serial Terbaru + 4 genre).
+- **Nimegami** – 4 section (Anime Terbaru, Sedang Tayang, Paling Populer, Film Anime); versi 3.
+- **Penghapusan Nomat** – plugin dihapus karenabutuhan captcha; dihapus dari `UNSTABLE_MODULES`, `AGENTS.md`, `README.md`, dan seluruh repository.
+
+### Fixed
+
+- **Indomax21** – structure `getMainPage` kini membedakan series vs movie berdasarkan URL `/tv/` atau adanya link `/eps/`; `newTvSeriesLoadResponse` dengan episode yang terurut berdasarkan season/episode number.
+- **KlikXXI / Sarangfilm / WGFilm21 / NGEFILM21** – `load()` kini mendeteksi series dan menampilkan daftar episode dari link `/eps/`.
+- **Donghub** – `getMainPage` kini mendeteksi genre page (`/genres/...`) dan menggunakan selector `div.listupd article.bs`.
+- **PusatFilm** – section mainpage diperbaharui: Home, Film Populer, Film Terbaru, Serial Populer, Serial Terbaru, plus 4 genre (Action/Drama/Horor/Komedi).
+- **Nimedami** – entry baru "Film Anime" di mainpage (`/anime/?format=MOVIE&sort=updated`).
+
+### Version
+
+- Indomax21 1 -> 2
+- KlikXXI 1 -> 2
+- Sarangfilm 1 -> 2
+- WGFilm21 1 -> 2
+- NGEFILM21 2 -> 3
+- BlurayUFR 1 (tanpa perubahan major)
+- Donghub 3 -> 4 (penambahan genre section)
+- Nimegami 3 (diamalkan stabil)
+- Nomat — Dihapus dari repo
+
 ## 2026-12-12 - ArrowTV: kategori genre mainpage & perbaikan pipeline ekstraktor
 
 ### Added
