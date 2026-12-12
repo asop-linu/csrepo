@@ -66,7 +66,7 @@
     "iconUrl": "https://www.google.com/s2/favicons?domain=https://blurayufr.site&sz=%size%",
     "apiVersion": 1,
     "repositoryUrl": "https://github.com/asop-linu/csrepo",
-    "fileSize": 28101,
+    "fileSize": 28319,
     "status": 1,
     "language": "id",
     "authors": [
@@ -106,7 +106,7 @@
     "iconUrl": "https://www.google.com/s2/favicons?domain=https://donghive.vip&sz=%size%",
     "apiVersion": 1,
     "repositoryUrl": "https://github.com/asop-linu/csrepo",
-    "fileSize": 25937,
+    "fileSize": 26360,
     "status": 1,
     "language": "id",
     "authors": [
@@ -146,18 +146,19 @@
     "iconUrl": "https://www.google.com/s2/favicons?domain=klikxxi.shop&sz=%size%",
     "apiVersion": 1,
     "repositoryUrl": "https://github.com/asop-linu/csrepo",
-    "fileSize": 23678,
+    "fileSize": 31256,
     "status": 1,
     "language": "id",
     "authors": [
       "asop-linu"
     ],
     "tvTypes": [
-      "Movie"
+      "Movie",
+      "TvSeries"
     ],
-    "version": 1,
+    "version": 2,
     "internalName": "KlikXXI",
-    "description": "Film dari klikxxi.shop",
+    "description": "Film & serial TV dari klikxxi.app",
     "url": "https://raw.githubusercontent.com/asop-linu/csrepo/builds/KlikXXI.cs3",
     "name": "KlikXXI"
   },
@@ -269,18 +270,19 @@
     "iconUrl": "https://www.google.com/s2/favicons?domain=new39.ngefilm.site&sz=%size%",
     "apiVersion": 1,
     "repositoryUrl": "https://github.com/asop-linu/csrepo",
-    "fileSize": 27153,
+    "fileSize": 32943,
     "status": 1,
     "language": "id",
     "authors": [
       "asop-linu"
     ],
     "tvTypes": [
-      "Movie"
+      "Movie",
+      "TvSeries"
     ],
-    "version": 2,
+    "version": 3,
     "internalName": "NGEFILM21",
-    "description": "Film dari ngefilm.site",
+    "description": "Film & serial TV dari ngefilm.site",
     "url": "https://raw.githubusercontent.com/asop-linu/csrepo/builds/NGEFILM21.cs3",
     "name": "NGEFILM21"
   },
@@ -288,7 +290,7 @@
     "iconUrl": "https://www.google.com/s2/favicons?domain=https://nimegami.id&sz=%size%",
     "apiVersion": 1,
     "repositoryUrl": "https://github.com/asop-linu/csrepo",
-    "fileSize": 23022,
+    "fileSize": 23071,
     "status": 1,
     "language": "id",
     "authors": [
@@ -351,7 +353,7 @@
     "iconUrl": "https://www.google.com/s2/favicons?domain=https://new1.pusatfilm21info.com&sz=%size%",
     "apiVersion": 1,
     "repositoryUrl": "https://github.com/asop-linu/csrepo",
-    "fileSize": 26369,
+    "fileSize": 26476,
     "status": 1,
     "language": "id",
     "authors": [
@@ -391,18 +393,19 @@
     "iconUrl": "https://www.google.com/s2/favicons?domain=sarangfilm.co&sz=%size%",
     "apiVersion": 1,
     "repositoryUrl": "https://github.com/asop-linu/csrepo",
-    "fileSize": 23679,
+    "fileSize": 31345,
     "status": 1,
     "language": "id",
     "authors": [
       "asop-linu"
     ],
     "tvTypes": [
-      "Movie"
+      "Movie",
+      "TvSeries"
     ],
-    "version": 1,
+    "version": 2,
     "internalName": "Sarangfilm",
-    "description": "Film dari sarangfilm.co",
+    "description": "Film & serial TV dari sarangfilm.co",
     "url": "https://raw.githubusercontent.com/asop-linu/csrepo/builds/Sarangfilm.cs3",
     "name": "Sarangfilm"
   },
@@ -452,18 +455,19 @@
     "iconUrl": "https://www.google.com/s2/favicons?domain=rotator.wgfilm21.net&sz=%size%",
     "apiVersion": 1,
     "repositoryUrl": "https://github.com/asop-linu/csrepo",
-    "fileSize": 23725,
+    "fileSize": 31471,
     "status": 1,
     "language": "id",
     "authors": [
       "asop-linu"
     ],
     "tvTypes": [
-      "Movie"
+      "Movie",
+      "TvSeries"
     ],
-    "version": 1,
+    "version": 2,
     "internalName": "WGFilm21",
-    "description": "Film dari wgfilm21.net",
+    "description": "Film & serial TV dari wgfilm21.net",
     "url": "https://raw.githubusercontent.com/asop-linu/csrepo/builds/WGFilm21.cs3",
     "name": "WGFilm21"
   },
