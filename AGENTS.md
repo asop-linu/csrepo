@@ -2,7 +2,7 @@
 
 ## What this repo is
 
-MiraCsX: a CloudStream 4 extension repo — 25 Android-library modules, one per Indonesian streaming site. Each module compiles to a `.cs3` plugin consumed by the CloudStream app. It is not an app; there is no single runnable target.
+MiraCsX: a CloudStream 4 extension repo — 23 Android-library modules, one per Indonesian streaming site. Each module compiles to a `.cs3` plugin consumed by the CloudStream app. It is not an app; there is no single runnable target.
 
 Branches:
 - `main` — source only. Never commit `.cs3`, `plugins.json`, or CI artifacts here.

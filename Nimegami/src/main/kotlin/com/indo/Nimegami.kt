@@ -25,8 +25,9 @@ class Nimegami : MainAPI() {
     override val mainPage = mainPageOf(
         "$mainUrl/anime/?sort=updated" to "Anime Terbaru",
         "$mainUrl/anime/?status=RELEASING&sort=updated" to "Sedang Tayang (Ongoing)",
-        "$mainUrl/anime/?sort=score" to "Paling Populer",
-        "$mainUrl/anime/?format=MOVIE&sort=updated" to "Film Anime"
+        "$mainUrl/anime/?status=FINISHED&sort=updated" to "Tamat (Completed)",
+        "$mainUrl/anime/?sort=popular" to "Paling Populer",
+        "$mainUrl/anime/?type=MOVIE&sort=updated" to "Film Anime"
     )
 
     private fun parseQuality(format: String): Int {

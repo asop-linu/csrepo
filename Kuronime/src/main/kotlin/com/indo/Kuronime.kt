@@ -35,7 +35,14 @@ class Kuronime : MainAPI() {
 
     // Homepage with paginated new episodes
     override val mainPage = mainPageOf(
-        "$mainUrl/page/" to "New Episodes"
+        "$mainUrl/page/" to "Episode Terbaru",
+        "$mainUrl/ongoing-anime/page/" to "Sedang Tayang (Ongoing)",
+        "$mainUrl/anime/page/" to "Daftar Anime",
+        "$mainUrl/genres/action/page/" to "Action",
+        "$mainUrl/genres/drama/page/" to "Drama",
+        "$mainUrl/genres/fantasy/page/" to "Fantasy",
+        "$mainUrl/genres/romance/page/" to "Romance",
+        "$mainUrl/genres/comedy/page/" to "Komedi"
     )
 
     private fun episodeToAnimeUrl(url: String): String {
@@ -43,47 +50,89 @@ class Kuronime : MainAPI() {
         val withoutPrefix = if (path.startsWith("nonton-")) path.removePrefix("nonton-") else path
         val slug = try {
             Regex("-episode-\\d+.*$", RegexOption.IGNORE_CASE).replace(withoutPrefix, "")
-        } catch (e: PatternSyntaxException) {
+        } catch (_: PatternSyntaxException) {
             val idx = withoutPrefix.indexOf("-episode-", ignoreCase = true)
             if (idx != -1) withoutPrefix.substring(0, idx) else withoutPrefix
         }
         return "$mainUrl/anime/$slug/"
     }
 
+    private fun cleanPosterUrl(url: String?): String? {
+        val raw = url?.trim()?.ifBlank { null } ?: return null
+        return when {
+            raw.startsWith("//") -> "https:$raw"
+            raw.startsWith("http") -> raw
+            else -> fixUrlNull(raw) ?: raw
+        }
+    }
+
+    private fun parseCard(article: org.jsoup.nodes.Element): SearchResponse? {
+        // New layout: article.group > a.block[href] + h3 title + img + EP badge
+        val a = article.selectFirst("a.block[href]") ?: article.selectFirst("a[href]") ?: return null
+        val href = a.attr("href").ifBlank { null } ?: return null
+        if (href.contains("/genres/") || href.contains("/page/")) return null
+
+        val title = article.selectFirst("h3 a")?.text()?.trim()?.ifBlank { null }
+            ?: article.selectFirst("h3")?.text()?.trim()?.ifBlank { null }
+            ?: a.attr("aria-label").trim().ifBlank { null }
+            ?: article.selectFirst("img[alt]")?.attr("alt")?.trim()?.ifBlank { null }
+            ?: return null
+
+        val poster = cleanPosterUrl(
+            article.selectFirst("img[src]")?.attr("src")?.ifBlank { null }
+                ?: article.selectFirst("img[data-src]")?.attr("data-src")?.ifBlank { null }
+        )
+
+        val epText = article.selectFirst("span[title*='Episode']")?.text()?.trim()
+            ?: article.select("span").firstOrNull { it.text().contains("EP", true) }?.text()?.trim()
+            ?: ""
+        val epNum = Regex("""(\d+)""").find(epText)?.groupValues?.getOrNull(1)?.toIntOrNull()
+
+        val animeUrl = when {
+            href.contains("/anime/") -> fixUrl(href)
+            href.contains("episode-", true) || href.contains("nonton-", true) -> episodeToAnimeUrl(href)
+            else -> fixUrl(href)
+        }
+
+        return newAnimeSearchResponse(title, animeUrl, TvType.Anime) {
+            this.posterUrl = poster
+            addSub(epNum)
+        }
+    }
+
     override suspend fun getMainPage(page: Int, request: MainPageRequest): HomePageResponse {
         val document = app.get(request.data + page).document
 
-        // Items in bixbox > listupd > excstf > article.bsu
-        val items = document.select("article.bsu").mapNotNull { article ->
-            val bsux = article.selectFirst("div.bsux") ?: return@mapNotNull null
-            val a = bsux.selectFirst("a[href]") ?: return@mapNotNull null
-            val href = a.attr("href").ifBlank { null } ?: return@mapNotNull null
-
-            // Title from div.bsuxtt > h2 (clean title without episode info)
-            val title = bsux.selectFirst("div.bsuxtt h2")?.text()?.trim()
-                ?: return@mapNotNull null
-
-            // Poster from img[itemprop=image] inside div.limit
-            val poster = a.selectFirst("div.limit img[itemprop=image]")?.attr("src")?.ifBlank { null }
-                ?: a.selectFirst("div.limit img")?.attr("src")?.ifBlank { null }
-
-            // Episode number from div.bt > div.ep
-            val epText = a.selectFirst("div.bt div.ep")?.text()?.trim() ?: ""
-            val epNum = Regex("(\\d+)").find(epText)?.groupValues?.getOrNull(1)?.toIntOrNull()
-
-            val animeUrl = episodeToAnimeUrl(href)
-
-            newAnimeSearchResponse(title, animeUrl, TvType.Anime) {
-                this.posterUrl = poster
-                addSub(epNum)
+        // New layout uses article.group; keep legacy selectors as fallback.
+        val items = document.select("article.group").mapNotNull { parseCard(it) }
+            .ifEmpty {
+                document.select("article.bsu").mapNotNull { article ->
+                    val bsux = article.selectFirst("div.bsux") ?: return@mapNotNull null
+                    val a = bsux.selectFirst("a[href]") ?: return@mapNotNull null
+                    val href = a.attr("href").ifBlank { null } ?: return@mapNotNull null
+                    val t = bsux.selectFirst("div.bsuxtt h2")?.text()?.trim() ?: return@mapNotNull null
+                    val poster = cleanPosterUrl(
+                        a.selectFirst("div.limit img[itemprop=image]")?.attr("src")?.ifBlank { null }
+                            ?: a.selectFirst("div.limit img")?.attr("src")?.ifBlank { null }
+                    )
+                    val epText = a.selectFirst("div.bt div.ep")?.text()?.trim() ?: ""
+                    val epNum = Regex("(\\d+)").find(epText)?.groupValues?.getOrNull(1)?.toIntOrNull()
+                    newAnimeSearchResponse(t, episodeToAnimeUrl(href), TvType.Anime) {
+                        this.posterUrl = poster
+                        addSub(epNum)
+                    }
+                }
             }
-        }.distinctBy { it.url }
+            .distinctBy { it.url }
 
         return newHomePageResponse(request.name, items)
     }
 
     override suspend fun search(query: String): List<SearchResponse> {
         val document = app.get("$mainUrl/?s=$query").document
+        val newCards = document.select("article.group").mapNotNull { parseCard(it) }
+        if (newCards.isNotEmpty()) return newCards.distinctBy { it.url }
+
         return document.select("article.bs, article.bsu").mapNotNull { article ->
             val bsux = article.selectFirst("div.bsx, div.bsux") ?: article
             val a = bsux.selectFirst("a[href]") ?: return@mapNotNull null
@@ -93,14 +142,16 @@ class Kuronime : MainAPI() {
                 ?: bsux.selectFirst("div.bsuxtt h2, div.tt h2, h2")?.text()?.trim()?.ifBlank { null }
                 ?: return@mapNotNull null
 
-            val poster = a.selectFirst("img[itemprop=image]")?.let { it.attr("src").ifBlank { it.attr("data-src") } }
-                ?: a.selectFirst("img:not([src*=controls-play])")?.let { it.attr("src").ifBlank { it.attr("data-src") } }
-                ?: a.selectFirst("div.limit img")?.attr("src")?.ifBlank { null }
+            val poster = cleanPosterUrl(
+                a.selectFirst("img[itemprop=image]")?.let { it.attr("src").ifBlank { it.attr("data-src") } }
+                    ?: a.selectFirst("img:not([src*=controls-play])")?.let { it.attr("src").ifBlank { it.attr("data-src") } }
+                    ?: a.selectFirst("div.limit img")?.attr("src")?.ifBlank { null }
+            )
 
             val epText = a.selectFirst("div.bt div.ep")?.text()?.trim() ?: ""
             val epNum = Regex("(\\d+)").find(epText)?.groupValues?.getOrNull(1)?.toIntOrNull()
 
-            val animeUrl = if (href.contains("/anime/")) href else episodeToAnimeUrl(href)
+            val animeUrl = if (href.contains("/anime/")) fixUrl(href) else episodeToAnimeUrl(href)
 
             newAnimeSearchResponse(title, animeUrl, TvType.Anime) {
                 this.posterUrl = poster

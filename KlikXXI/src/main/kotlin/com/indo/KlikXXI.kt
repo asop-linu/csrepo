@@ -58,8 +58,13 @@ open class MuviproBase : MainAPI() {
             ?: return null
 
         val poster = el.selectFirst("img[data-src], img[data-lazy-src], img[src]")?.let { img ->
-            img.attr("data-src").ifBlank { img.attr("data-lazy-src") }.ifBlank { img.attr("src") }
-        }?.ifBlank { null }
+            val raw = img.attr("data-src").ifBlank { img.attr("data-lazy-src") }.ifBlank { img.attr("src") }
+            when {
+                raw.isBlank() || raw.startsWith("data:") -> null
+                raw.startsWith("//") -> "https:$raw"
+                else -> fixUrlNull(raw) ?: raw
+            }
+        }
 
         return newMovieSearchResponse(title, href, TvType.Movie) {
             this.posterUrl = poster
@@ -95,6 +100,11 @@ open class MuviproBase : MainAPI() {
             ?: doc.selectFirst("div.gmr-movie-data img[data-src], div.gmr-movie-data img[src]")?.let { img ->
                 img.attr("data-src").ifBlank { img.attr("src") }
             }?.ifBlank { null }
+        val fixedPoster = when {
+            poster.isNullOrBlank() || poster.startsWith("data:") -> null
+            poster.startsWith("//") -> "https:$poster"
+            else -> fixUrlNull(poster) ?: poster
+        }
         val plot = doc.selectFirst("div.entry-content > p")?.text()?.trim()?.ifBlank { null }
             ?: doc.selectFirst("meta[name=description]")?.attr("content")?.ifBlank { null }
         val year = doc.selectFirst("a[href*='/year/']")?.text()?.trim()?.toIntOrNull()
@@ -109,7 +119,7 @@ open class MuviproBase : MainAPI() {
         val isSeries = url.contains("/tv/") || doc.selectFirst("a[href*='/eps/']") != null
         if (!isSeries) {
             return newMovieLoadResponse(title, url, TvType.Movie, url) {
-                this.posterUrl = poster
+                this.posterUrl = fixedPoster
                 this.plot = plot
                 this.year = year
                 this.tags = tags
@@ -144,7 +154,7 @@ open class MuviproBase : MainAPI() {
         }
 
         return newTvSeriesLoadResponse(title, url, TvType.TvSeries, finalEpisodes) {
-            this.posterUrl = poster
+            this.posterUrl = fixedPoster
             this.plot = plot
             this.year = year
             this.tags = tags

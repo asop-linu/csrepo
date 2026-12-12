@@ -2,7 +2,6 @@ Anichin
 AnimeIndo
 ArrowTV
 BlurayUFR
-CA3D
 Donghub
 GfyMultimedx
 Idlix
@@ -22,4 +21,3 @@ Sarangfilm
 Sflix
 Sokuja
 WGFilm21
-YunshanID

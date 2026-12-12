@@ -2,6 +2,46 @@
 
 Semua perubahan pada repositori ini tercatat berdasarkan Conventional Commits.
 
+## 2026-12-12 - perbaikan mainpage, ikon, dan pembersihan modul
+
+### Added
+
+- **Kuramanime** – mainpage diperluas (Ongoing/Completed/Populer/Film Anime + genre Action, Drama, Romance, Komedi, Fantasy, Isekai).
+- **Kuronime** – mainpage diperluas (Episode Terbaru, Ongoing, Daftar Anime + genre Action, Drama, Fantasy, Romance, Komedi) dengan parser layout baru (`article.group`) dan fallback selector lama.
+- **Nimegami** – tambah section Tamat (Completed) dan urutan mainpage dirapikan.
+- **Oploverz** – tambah section Ongoing, Completed, Film Anime, dan genre (Action, Drama, Romance, Komedi, Harem, Ecchi) dengan filter client-side terbatas dari API series.
+- **Sokuja** – tambah genre Action, Drama, Romance, Komedi, Harem, Ecchi.
+- **NGEFILM21** – tambah genre Action, Komedi, Drama di mainpage.
+
+### Fixed
+
+- **BlurayUFR / Sarangfilm / WGFilm21** – perbaiki `iconUrl` favicon (domain normal, tanpa scheme ganda / subdomain rotator yang tidak stabil).
+- **ArrowTV** – perbaiki mapping judul/search response (fallback `title/name/original_title/original_name`, tolak judul numerik kosong, gunakan constructor TV/Movie yang sesuai) untuk mencegah judul item tidak valid.
+- **PusatFilm** – perketat filter item slider/home dan normalisasi judul agar badge "Sub Indo" tidak tampil sebagai judul kartu.
+- **KlikXXI / Sarangfilm / WGFilm21 / NGEFILM21** – normalisasi URL poster (termasuk protocol-relative `//` dan abaikan placeholder `data:`) agar poster mainpage/detail lebih stabil.
+- **Sokuja** – hapus duplikat section "Anime Terbaru" (overlap dengan "Update Terbaru") dan rapikan urutan mainpage.
+- **WGFilm21** – hapus section Drama dari mainpage dan rapikan urutan section.
+
+### Removed
+
+- **CA3D** – dihapus dari repo, `modules.txt`, dan `README.md`.
+- **YunshanID** – dihapus dari repo, `modules.txt`, dan `README.md`.
+
+### Version
+
+- ArrowTV 4 -> 5
+- BlurayUFR 1 -> 2
+- KlikXXI 2 -> 3
+- Kuramanime 6 -> 7
+- Kuronime 3 -> 4
+- NGEFILM21 3 -> 4
+- Nimegami 3 -> 4
+- Oploverz 4 -> 5
+- PusatFilm 1 -> 2
+- Sarangfilm 2 -> 3
+- Sokuja 4 -> 5
+- WGFilm21 2 -> 3
+
 ## 2026-12-12 - hapus Rebahin
 
 ### Removed

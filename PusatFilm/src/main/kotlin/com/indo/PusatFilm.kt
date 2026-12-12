@@ -46,8 +46,17 @@ class PusatFilm : MainAPI() {
 
         val doc = app.get(url, headers = headers).document
         val seenUrls = mutableSetOf<String>()
-        val items = doc.select(".card-grid a[href*='/movie/'], .card-grid a[href*='/series/'], a[href*='/movie/'], a[href*='/series/']").mapNotNull {
-            if (it.parents().any { p -> p.attr("aria-roledescription") == "slide" }) return@mapNotNull null
+        val selector = if (page <= 1 && base == "$mainUrl/") {
+            ".card-grid a[href*='/movie/'], .card-grid a[href*='/series/']"
+        } else {
+            ".card-grid a[href*='/movie/'], .card-grid a[href*='/series/'], a[href*='/movie/'], a[href*='/series/']"
+        }
+        val items = doc.select(selector).mapNotNull {
+            if (it.parents().any { p ->
+                    val role = p.attr("aria-roledescription").lowercase()
+                    val cls = p.className().lowercase()
+                    role == "slide" || cls.contains("swiper") || cls.contains("slider") || cls.contains("carousel")
+                }) return@mapNotNull null
             val href = it.attr("href").trim()
             if (href.isBlank() || seenUrls.contains(href)) return@mapNotNull null
             val img = it.selectFirst("img") ?: return@mapNotNull null
@@ -76,6 +85,7 @@ class PusatFilm : MainAPI() {
             .replace(Regex("""\s+Sub\s+Indo.*$""", RegexOption.IGNORE_CASE), "")
             .replace(Regex("""\s+Subtitle\s+Indonesia.*$""", RegexOption.IGNORE_CASE), "")
             .replace(Regex("""\s*/\s*PUSATFILM21.*$""", RegexOption.IGNORE_CASE), "")
+            .replace(Regex("""^(Sub\s*Indo|Subtitle\s*Indonesia)$""", RegexOption.IGNORE_CASE), "")
             .trim()
     }
 
@@ -94,13 +104,31 @@ class PusatFilm : MainAPI() {
             ?: img?.attr("alt")?.ifBlank { null }
             ?: element.text().trim()
         var title = cleanTitle(rawTitle)
-        if (title.isBlank() || title.equals("Film", ignoreCase = true) || title.equals("Serial", ignoreCase = true)) {
+        val badTitle = title.isBlank() ||
+            title.equals("Film", ignoreCase = true) ||
+            title.equals("Serial", ignoreCase = true) ||
+            title.equals("Sub Indo", ignoreCase = true) ||
+            title.equals("Subtitle Indonesia", ignoreCase = true)
+        if (badTitle) {
             val alt = img?.attr("alt")?.ifBlank { null }
-            if (!alt.isNullOrBlank() && !alt.equals("Film", ignoreCase = true) && !alt.equals("Serial", ignoreCase = true)) {
-                title = cleanTitle(alt)
+            if (!alt.isNullOrBlank()) {
+                val cleanedAlt = cleanTitle(alt)
+                if (cleanedAlt.isNotBlank() &&
+                    !cleanedAlt.equals("Film", ignoreCase = true) &&
+                    !cleanedAlt.equals("Serial", ignoreCase = true) &&
+                    !cleanedAlt.equals("Sub Indo", ignoreCase = true) &&
+                    !cleanedAlt.equals("Subtitle Indonesia", ignoreCase = true)
+                ) {
+                    title = cleanedAlt
+                }
             }
         }
-        if (title.isBlank()) return null
+        if (title.isBlank() ||
+            title.equals("Film", ignoreCase = true) ||
+            title.equals("Serial", ignoreCase = true) ||
+            title.equals("Sub Indo", ignoreCase = true) ||
+            title.equals("Subtitle Indonesia", ignoreCase = true)
+        ) return null
 
         val isSeries = href.contains("/series/")
         val tvType = if (isSeries) TvType.TvSeries else TvType.Movie

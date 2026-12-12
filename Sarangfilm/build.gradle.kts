@@ -1,4 +1,4 @@
-version = 2
+version = 3
 
 cloudstream {
     description = "Film & serial TV dari sarangfilm.co"
@@ -6,5 +6,5 @@ cloudstream {
     authors = listOf("asop-linu")
     status = 1
     tvTypes = listOf("Movie", "TvSeries")
-    iconUrl = "https://www.google.com/s2/favicons?domain=sarangfilm.co&sz=%size%"
+    iconUrl = "https://www.google.com/s2/favicons?domain=sarangfilm.dev&sz=%size%"
 }

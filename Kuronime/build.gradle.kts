@@ -1,4 +1,4 @@
-version = 3
+version = 4
 
 cloudstream {
     description = "Anime, OVA, dan anime movie dari kuronime.sbs"

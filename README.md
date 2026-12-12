@@ -48,7 +48,6 @@
 | :--- | :--- | :--- |
 | Anichin | [anichin.moe](https://anichin.moe) | ✅ Stable |
 | AnimeIndo | [anime-indo.lol](https://anime-indo.lol) | ✅ Stable |
-| CA3D | [ca3d.site](https://ca3d.site) | ✅ Stable |
 | Donghub | [donghive.vip](https://donghive.vip) | ✅ Stable |
 | Kuramanime | [v20.kuramanime.ing](https://v20.kuramanime.ing) | ✅ Stable |
 | Kuronime | [kuronime.sbs](https://kuronime.sbs) | ✅ Stable |
@@ -56,7 +55,6 @@
 | Oploverz | [oploverz.mov](https://oploverz.mov) | ✅ Stable |
 | Otakudesu | [otakudesu.blog](https://otakudesu.blog) | ✅ Stable |
 | Sokuja | [x6.sokuja.uk](https://x6.sokuja.uk) | ✅ Stable |
-| YunshanID | [yunshanid.site](https://yunshanid.site) | ✅ Stable |
 
 </div>
 

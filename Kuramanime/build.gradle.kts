@@ -1,4 +1,4 @@
-version = 6
+version = 7
 
 cloudstream {
     description = "Anime, OVA, dan anime movie dari kuramanime.ing"

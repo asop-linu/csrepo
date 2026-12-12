@@ -28,9 +28,14 @@ class Sokuja : MainAPI() {
     override val mainPage = mainPageOf(
         "$mainUrl/?page=" to "Update Terbaru",
         "$mainUrl/anime/?status=ongoing&order=update&page=" to "Sedang Tayang (Ongoing)",
-        "$mainUrl/anime/?order=update&page=" to "Anime Terbaru",
         "$mainUrl/anime/?status=completed&order=update&page=" to "Tamat (Completed)",
-        "$mainUrl/anime/?type=movie&order=update&page=" to "Anime Movie"
+        "$mainUrl/anime/?type=movie&order=update&page=" to "Anime Movie",
+        "$mainUrl/genres/action/?page=" to "Action",
+        "$mainUrl/genres/drama/?page=" to "Drama",
+        "$mainUrl/genres/romance/?page=" to "Romance",
+        "$mainUrl/genres/comedy/?page=" to "Komedi",
+        "$mainUrl/genres/harem/?page=" to "Harem",
+        "$mainUrl/genres/ecchi/?page=" to "Ecchi"
     )
 
     private fun parseQuality(format: String?): Int {

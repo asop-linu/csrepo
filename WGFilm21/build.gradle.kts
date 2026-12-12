@@ -1,4 +1,4 @@
-version = 2
+version = 3
 
 cloudstream {
     description = "Film & serial TV dari wgfilm21.net"
@@ -6,5 +6,5 @@ cloudstream {
     authors = listOf("asop-linu")
     status = 1
     tvTypes = listOf("Movie", "TvSeries")
-    iconUrl = "https://www.google.com/s2/favicons?domain=rotator.wgfilm21.net&sz=%size%"
+    iconUrl = "https://www.google.com/s2/favicons?domain=wgfilm21.net&sz=%size%"
 }

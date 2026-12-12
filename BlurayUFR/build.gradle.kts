@@ -1,4 +1,4 @@
-version = 1
+version = 2
 
 cloudstream {
     description = "Film dan serial TV dari blurayufr.site"
@@ -6,5 +6,5 @@ cloudstream {
     authors = listOf("asop-linu")
     status = 1
     tvTypes = listOf("Movie", "TvSeries")
-    iconUrl = "https://www.google.com/s2/favicons?domain=https://blurayufr.site&sz=%size%"
+    iconUrl = "https://www.google.com/s2/favicons?domain=blurayufr.site&sz=%size%"
 }

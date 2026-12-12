@@ -20,9 +20,16 @@ class Kuramanime : MainAPI() {
 
     // Each section has its own paginated URL
     override val mainPage = mainPageOf(
-        "$mainUrl/quick/ongoing?order_by=updated&page=" to "Sedang Tayang",
-        "$mainUrl/quick/finished?order_by=updated&page=" to "Selesai Tayang",
-        "$mainUrl/quick/movie?order_by=updated&page=" to "Film Layar Lebar"
+        "$mainUrl/quick/ongoing?order_by=updated&page=" to "Sedang Tayang (Ongoing)",
+        "$mainUrl/quick/finished?order_by=updated&page=" to "Selesai Tayang (Completed)",
+        "$mainUrl/quick/ongoing?order_by=popular&page=" to "Populer",
+        "$mainUrl/quick/movie?order_by=updated&page=" to "Film Anime",
+        "$mainUrl/properties/genre/action?order_by=updated&page=" to "Action",
+        "$mainUrl/properties/genre/drama?order_by=updated&page=" to "Drama",
+        "$mainUrl/properties/genre/romance?order_by=updated&page=" to "Romance",
+        "$mainUrl/properties/genre/comedy?order_by=updated&page=" to "Komedi",
+        "$mainUrl/properties/genre/fantasy?order_by=updated&page=" to "Fantasy",
+        "$mainUrl/properties/genre/isekai?order_by=updated&page=" to "Isekai"
     )
 
     // Layout desktop memakai <div class="product__item"><a ...>, sedangkan layout mobile

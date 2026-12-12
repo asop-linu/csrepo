@@ -352,14 +352,27 @@ class ArrowTV : MainAPI() {
         }
         val isTv = mediaType == "tv"
         val title = obj.optString("title").ifBlank { obj.optString("name") }
-        if (title.isBlank()) return null
+            .ifBlank { obj.optString("original_title") }
+            .ifBlank { obj.optString("original_name") }
+            .trim()
+        if (title.isBlank() || title.all { it.isDigit() }) return null
         val href = "$mainUrl/${if (isTv) "tv" else "movie"}/$id"
         val date = obj.optString("release_date").ifBlank { obj.optString("first_air_date") }
         val vote = obj.optDouble("vote_average", 0.0)
-        return newMovieSearchResponse(title, href, if (isTv) TvType.TvSeries else TvType.Movie) {
-            this.posterUrl = tmdbImage(obj.optString("poster_path"))
-            this.year = date.take(4).toIntOrNull()
-            if (vote in 0.1..10.0) this.score = Score.from10(vote)
+        val poster = tmdbImage(obj.optString("poster_path"))
+        val year = date.take(4).toIntOrNull()
+        return if (isTv) {
+            newTvSeriesSearchResponse(title, href, TvType.TvSeries) {
+                this.posterUrl = poster
+                this.year = year
+                if (vote in 0.1..10.0) this.score = Score.from10(vote)
+            }
+        } else {
+            newMovieSearchResponse(title, href, TvType.Movie) {
+                this.posterUrl = poster
+                this.year = year
+                if (vote in 0.1..10.0) this.score = Score.from10(vote)
+            }
         }
     }
 

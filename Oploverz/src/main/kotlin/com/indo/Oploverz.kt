@@ -63,6 +63,15 @@ class Oploverz : MainAPI() {
     override val mainPage = mainPageOf(
         "latest-episodes" to "Update Terbaru",
         "all-series" to "Semua Anime",
+        "status-ongoing" to "Sedang Tayang (Ongoing)",
+        "status-completed" to "Tamat (Completed)",
+        "type-movie" to "Film Anime",
+        "genre-action" to "Action",
+        "genre-drama" to "Drama",
+        "genre-romance" to "Romance",
+        "genre-comedy" to "Komedi",
+        "genre-harem" to "Harem",
+        "genre-ecchi" to "Ecchi"
     )
 
     /**
@@ -136,10 +145,13 @@ class Oploverz : MainAPI() {
 
     override suspend fun getMainPage(page: Int, request: MainPageRequest): HomePageResponse {
         ensureResolved()
-        val items = if (request.data == "latest-episodes") {
-            latestEpisodes(page)
-        } else {
-            seriesPage(page)
+        val items = when {
+            request.data == "latest-episodes" -> latestEpisodes(page)
+            request.data == "all-series" -> seriesPage(page)
+            request.data.startsWith("status-") -> filteredSeries(page, status = request.data.removePrefix("status-"))
+            request.data.startsWith("type-") -> filteredSeries(page, releaseType = request.data.removePrefix("type-"))
+            request.data.startsWith("genre-") -> filteredSeries(page, genre = request.data.removePrefix("genre-"))
+            else -> seriesPage(page)
         }
         return newHomePageResponse(request.name, items)
     }
@@ -178,6 +190,71 @@ class Oploverz : MainAPI() {
         return (0 until arr.length()).mapNotNull { i ->
             arr.optJSONObject(i)?.let { toSearchResponse(it) }
         }
+    }
+
+    private fun seriesMatches(series: JSONObject, status: String?, releaseType: String?, genre: String?): Boolean {
+        if (!status.isNullOrBlank()) {
+            val s = series.optString("status")
+            val wantOngoing = status.equals("ongoing", true)
+            val isOngoing = s.contains("Ongoing", true)
+            val isCompleted = s.contains("Completed", true) || s.contains("Tamat", true)
+            if (wantOngoing && !isOngoing) return false
+            if (!wantOngoing && !isCompleted) return false
+        }
+        if (!releaseType.isNullOrBlank()) {
+            val t = series.optString("releaseType")
+            if (!t.equals(releaseType, true)) return false
+        }
+        if (!genre.isNullOrBlank()) {
+            val arr = series.optJSONArray("genres") ?: return false
+            var ok = false
+            for (i in 0 until arr.length()) {
+                val name = arr.optJSONObject(i)?.optString("name").orEmpty()
+                if (name.equals(genre, true) || name.replace(" ", "-").equals(genre, true)) {
+                    ok = true
+                    break
+                }
+            }
+            if (!ok) return false
+        }
+        return true
+    }
+
+    private suspend fun filteredSeries(
+        page: Int,
+        status: String? = null,
+        releaseType: String? = null,
+        genre: String? = null
+    ): List<SearchResponse> {
+        // API tidak menyediakan filter server-side yang andal; scan halaman series secara terbatas.
+        val result = mutableListOf<SearchResponse>()
+        val seen = mutableSetOf<String>()
+        val startPage = ((page - 1) * 2) + 1
+        val maxPagesToScan = 3
+        for (p in startPage until (startPage + maxPagesToScan)) {
+            val url = buildUrl(
+                "$apiUrl/api/series",
+                mapOf(
+                    "page" to p.toString(),
+                    "pageSize" to PAGE_SIZE.toString(),
+                    "sort" to "latest",
+                )
+            )
+            val json = runCatching { apiGet(url) }.getOrNull() ?: break
+            val arr = json.optJSONArray("data") ?: break
+            if (arr.length() == 0) break
+            for (i in 0 until arr.length()) {
+                val series = arr.optJSONObject(i) ?: continue
+                if (!seriesMatches(series, status, releaseType, genre)) continue
+                val slug = series.optString("slug")
+                if (slug.isBlank() || !seen.add(slug)) continue
+                toSearchResponse(series)?.let { result.add(it) }
+            }
+            val lastPage = json.optJSONObject("meta")?.optInt("lastPage", p) ?: p
+            if (p >= lastPage) break
+            if (result.size >= PAGE_SIZE) break
+        }
+        return result.take(PAGE_SIZE)
     }
 
     override suspend fun search(query: String): List<SearchResponse> {
