@@ -12,19 +12,24 @@ import org.jsoup.nodes.Element
 import java.net.URLEncoder
 
 open class MuviproBase : MainAPI() {
-    override var mainUrl = "https://klikxxi.shop"
+    override var mainUrl = "https://klikxxi.app"
     override var name = "KlikXXI"
     override val hasMainPage = true
     override var lang = "id"
     override val hasDownloadSupport = true
-    override val supportedTypes = setOf(TvType.Movie)
+    override val supportedTypes = setOf(TvType.Movie, TvType.TvSeries)
 
-    private val siteUrl = "https://klikxxi.shop"
+    private val siteUrl = "https://klikxxi.app"
 
     override val mainPage = mainPageOf(
         "$mainUrl/" to "Film Terbaru",
+        "$mainUrl/tv/" to "Series TV",
         "$mainUrl/category/action/" to "Action",
-        "$mainUrl/category/drama/" to "Drama"
+        "$mainUrl/category/drama/" to "Drama",
+        "$mainUrl/category/horror/" to "Horor",
+        "$mainUrl/category/comedy/" to "Komedi",
+        "$mainUrl/category/korea/" to "Korea",
+        "$mainUrl/category/dracin/" to "Dracin"
     )
 
     private val userAgent = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/137.0.0.0 Safari/537.36"
@@ -100,7 +105,45 @@ open class MuviproBase : MainAPI() {
             .distinct()
             .take(12)
 
-        return newMovieLoadResponse(title, url, TvType.Movie, url) {
+        // Serial TV halaman detail hanya menampilkan daftar episode (player ada di /eps/...).
+        val isSeries = url.contains("/tv/") || doc.selectFirst("a[href*='/eps/']") != null
+        if (!isSeries) {
+            return newMovieLoadResponse(title, url, TvType.Movie, url) {
+                this.posterUrl = poster
+                this.plot = plot
+                this.year = year
+                this.tags = tags
+            }
+        }
+
+        val episodes = doc.select("a[href*='/eps/']").mapNotNull { a ->
+            val epHref = a.attr("href").trim()
+            val epUrl = fixUrlNull(epHref) ?: return@mapNotNull null
+            val slug = epHref.substringAfter("/eps/", "").trim('/')
+            if (slug.isBlank() || slug.contains("?")) return@mapNotNull null
+            val epText = a.text().trim()
+            val season = Regex("""S(\d+)""", RegexOption.IGNORE_CASE).find(epText)?.groupValues?.getOrNull(1)?.toIntOrNull()
+                ?: Regex("""season-(\d+)""", RegexOption.IGNORE_CASE).find(epHref)?.groupValues?.getOrNull(1)?.toIntOrNull()
+                ?: 1
+            val episode = Regex("""Eps?\s*(\d+)""", RegexOption.IGNORE_CASE).find(epText)?.groupValues?.getOrNull(1)?.toIntOrNull()
+                ?: Regex("""episode-(\d+)""", RegexOption.IGNORE_CASE).find(epHref)?.groupValues?.getOrNull(1)?.toIntOrNull()
+            newEpisode(epUrl) {
+                this.name = epText.ifBlank { episode?.let { "Episode $it" } ?: "Episode" }
+                this.season = season
+                this.episode = episode
+            }
+        }.distinctBy { it.data }
+            .sortedWith(compareBy({ it.season ?: 0 }, { it.episode ?: 0 }))
+
+        val finalEpisodes = episodes.ifEmpty {
+            listOf(newEpisode(url) {
+                this.name = "Episode 1"
+                this.season = 1
+                this.episode = 1
+            })
+        }
+
+        return newTvSeriesLoadResponse(title, url, TvType.TvSeries, finalEpisodes) {
             this.posterUrl = poster
             this.plot = plot
             this.year = year
@@ -242,44 +285,115 @@ open class MuviproBase : MainAPI() {
         return found
     }
 
+    // Player baru (embedpyrox, 4meplayer, dll.) belum punya ekstraktor bawaan.
+    // Best-effort: baca HTML, unpack JS, ambil URL m3u8/mp4 yang tertanam.
+    private suspend fun extractGeneric(
+        embedUrl: String,
+        pageUrl: String,
+        subtitleCallback: (SubtitleFile) -> Unit,
+        callback: (ExtractorLink) -> Unit
+    ): Boolean {
+        val html = try {
+            app.get(embedUrl, headers = headers(pageUrl)).text
+        } catch (_: Exception) {
+            ""
+        }
+        val body = unpackPackedJs(html) ?: html
+        val urls = Regex("""https?://[^"'\s<>]+\.(?:m3u8|mp4)(?:\?[^"'\s<>]*)?""", RegexOption.IGNORE_CASE)
+            .findAll(body)
+            .map { it.value.replace("\\/", "/") }
+            .distinct()
+            .toList()
+        var found = false
+        for (url in urls) {
+            callback(newExtractorLink(
+                "Embed",
+                "Embed",
+                url,
+                type = if (url.contains(".m3u8", true)) ExtractorLinkType.M3U8 else ExtractorLinkType.VIDEO
+            ) {
+                this.referer = embedUrl
+                this.headers = mapOf("Referer" to embedUrl)
+            })
+            found = true
+        }
+        if (!found) {
+            found = try {
+                loadExtractor(embedUrl, pageUrl, subtitleCallback, callback)
+            } catch (_: Exception) {
+                false
+            }
+        }
+        return found
+    }
+
     override suspend fun loadLinks(
         data: String,
         isCasting: Boolean,
         subtitleCallback: (SubtitleFile) -> Unit,
         callback: (ExtractorLink) -> Unit
     ): Boolean {
-        val doc = app.get(data, headers = headers(data)).document
-        val embeds = mutableListOf<String>()
+        val firstDoc = app.get(data, headers = headers(data)).document
+        val embeds = LinkedHashSet<String>()
+        val host = "https://" + data.substringAfter("://").substringBefore("/")
 
-        doc.selectFirst(".muvipro_player_content[data-id]")?.attr("data-id")?.let { postId ->
-            val host = "https://" + data.substringAfter("://").substringBefore("/")
-            val ajax = app.post(
-                "$host/wp-admin/admin-ajax.php",
-                headers = headers(data) + mapOf(
-                    "Content-Type" to "application/x-www-form-urlencoded; charset=UTF-8",
-                    "X-Requested-With" to "XMLHttpRequest",
-                    "Origin" to host
-                ),
-                data = mapOf(
-                    "action" to "muvipro_player_content",
-                    "tab" to "p1",
-                    "post_id" to postId
-                )
-            ).text
-            Regex("""<iframe[^>]+src=["']([^"']+)["']""", RegexOption.IGNORE_CASE)
-                .findAll(ajax)
-                .forEach { match -> fixUrlNull(match.groupValues[1])?.let { embeds.add(it) } }
+        fun collect(page: Element) {
+            page.select("iframe[src], iframe[data-src]").forEach { iframe ->
+                val src = iframe.attr("src").ifBlank { iframe.attr("data-src") }.trim()
+                val url = fixUrlNull(src.ifBlank { null }) ?: return@forEach
+                if (!url.contains("googletagmanager") && !url.contains("facebook") &&
+                    !url.contains("youtube.com/embed") && !url.contains("youtu.be")) {
+                    embeds.add(url)
+                }
+            }
         }
 
-        doc.select("iframe[src]").forEach { iframe ->
-            val src = iframe.attr("src")
-            if (src.startsWith("http") && !src.contains("googletagmanager") && !src.contains("facebook")) {
-                embeds.add(src)
+        collect(firstDoc)
+
+        // Sebagian halaman memuat player lewat AJAX per-tab (#p1..#pN).
+        val postId = firstDoc.selectFirst(".muvipro_player_content[data-id]")
+            ?.attr("data-id")?.ifBlank { null }
+        if (postId != null) {
+            val tabIds = firstDoc.select(".muvipro-player-tabs a[href^='#p'], .muvipro-player-tabs a[href*='#p']")
+                .mapNotNull { a -> a.attr("href").substringAfter("#", "").ifBlank { null } }
+                .distinct()
+                .ifEmpty { listOf("p1") }
+            for (tab in tabIds) {
+                try {
+                    val ajax = app.post(
+                        "$host/wp-admin/admin-ajax.php",
+                        headers = headers(data) + mapOf(
+                            "Content-Type" to "application/x-www-form-urlencoded; charset=UTF-8",
+                            "X-Requested-With" to "XMLHttpRequest",
+                            "Origin" to host
+                        ),
+                        data = mapOf(
+                            "action" to "muvipro_player_content",
+                            "tab" to tab,
+                            "post_id" to postId
+                        )
+                    ).text
+                    Regex("""<iframe[^>]+src=["']([^"']+)["']""", RegexOption.IGNORE_CASE)
+                        .findAll(ajax)
+                        .forEach { match -> fixUrlNull(match.groupValues[1])?.let { embeds.add(it) } }
+                } catch (_: Exception) {
+                }
+            }
+        }
+
+        // Sebagian lain memakai halaman server terpisah (?player=N).
+        val serverPages = firstDoc.select(".muvipro-player-tabs a[href*='player=']")
+            .mapNotNull { a -> fixUrlNull(a.attr("href").ifBlank { null }) }
+            .distinct()
+        for (pageUrl in serverPages) {
+            try {
+                collect(app.get(pageUrl, headers = headers(data)).document)
+            } catch (_: Exception) {
             }
         }
 
         var found = false
-        for (embed in embeds.distinct()) {
+        for (embed in embeds) {
             val ok = try {
                 when {
                     embed.contains("abyssplayer") || embed.contains("playhydrax") ||
@@ -288,7 +402,7 @@ open class MuviproBase : MainAPI() {
                         embed.contains("streamhg") -> extractStreamHg(embed, data, callback)
                     embed.contains("embedorigin") || embed.contains("streamorigin") ->
                         extractStreamOrigin(embed, data, subtitleCallback, callback)
-                    else -> loadExtractor(embed, data, subtitleCallback, callback)
+                    else -> extractGeneric(embed, data, subtitleCallback, callback)
                 }
             } catch (_: Exception) {
                 false

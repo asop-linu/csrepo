@@ -26,9 +26,16 @@ class BlurayUFR : MainAPI() {
 
     override val mainPage = mainPageOf(
         "$mainUrl" to "Film Terbaru",
+        "$mainUrl/tv" to "TV Series",
         "$mainUrl/genre/box-office" to "Box Office",
-        "$mainUrl/best-rating" to "Best Rating",
-        "$mainUrl/tv" to "TV Series"
+        "$mainUrl/genre/action" to "Action",
+        "$mainUrl/genre/drama" to "Drama",
+        "$mainUrl/genre/horror" to "Horor",
+        "$mainUrl/genre/comedy" to "Komedi",
+        "$mainUrl/genre/science-fiction" to "Sci-Fi",
+        "$mainUrl/country/indonesia" to "Indonesia",
+        "$mainUrl/country/korea" to "Korea",
+        "$mainUrl/country/japan" to "Jepang"
     )
 
     override suspend fun getMainPage(page: Int, request: MainPageRequest): HomePageResponse {

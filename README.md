@@ -76,7 +76,6 @@
 | LK21 | [lk21.de](https://lk21.de) | ✅ Stable |
 | MovieBox | [themoviebox.org](https://themoviebox.org) | ✅ Stable |
 | NGEFILM21 | [new39.ngefilm.site](https://new39.ngefilm.site) | ✅ Stable |
-| Nomat | [nomat.world](https://nomat.world) | ⚠️ Butuh captcha |
 | PusatFilm | [new1.pusatfilm21info.com](https://new1.pusatfilm21info.com) | ✅ Stable |
 | Rebahin | [rebahin.cam](https://rebahin.cam) | ✅ Stable |
 | Sarangfilm | [sarangfilm.co](https://sarangfilm.co) | ✅ Stable |

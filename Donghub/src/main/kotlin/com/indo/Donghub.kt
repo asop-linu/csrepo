@@ -27,6 +27,15 @@ class Donghub : MainAPI() {
     override val mainPage = mainPageOf(
         "$mainUrl/" to "Popular Today",
         "$mainUrl/anime/" to "Series",
+        "$mainUrl/genres/action/" to "Action",
+        "$mainUrl/genres/drama/" to "Drama",
+        "$mainUrl/genres/romance/" to "Romance",
+        "$mainUrl/genres/fantasy/" to "Fantasy",
+        "$mainUrl/genres/comedy/" to "Komedi",
+        "$mainUrl/genres/martial-arts/" to "Martial Arts",
+        "$mainUrl/genres/historical/" to "Historical",
+        "$mainUrl/genres/isekai/" to "Isekai",
+        "$mainUrl/genres/adventure/" to "Adventure"
     )
 
     private fun parseItems(doc: Document, selector: String): List<SearchResponse> {
@@ -60,8 +69,9 @@ class Donghub : MainAPI() {
 
     override suspend fun getMainPage(page: Int, request: MainPageRequest): HomePageResponse {
         val isSeries = request.data.contains("/anime/")
+        val isGenre = request.data.contains("/genres/")
         val selector = when {
-            isSeries -> "div.listupd article.bs"
+            isSeries || isGenre -> "div.listupd article.bs"
             page == 1 -> ".listupd.popularslider article.bs, .listupd.normal article.bs"
             else -> ".listupd.normal article.bs"
         }

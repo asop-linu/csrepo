@@ -24,7 +24,7 @@ source /home/lrdnet/tools/env.sh    # JDK 17 (~/tools/jdk-17.0.21.1+2) + ANDROID
 
 - Compile one module: `./gradlew :Idlix:assembleDebug` (~30s–3min; good enough for verification)
 - Build `.cs3` for all modules (what CI does): `./gradlew make makePluginsJson`
-- CI excludes unstable modules via `UNSTABLE_MODULES` env in `.github/workflows/build.yml` (currently: `Nomat GfyMultimedx Indomax21`), skipping `:<m>:make :<m>:writeCacheEntry`. Keep this list in sync with the ⚠️/🧪 status in README.md. When a module stabilizes, remove it there.
+- CI excludes unstable modules via `UNSTABLE_MODULES` env in `.github/workflows/build.yml` (currently: `GfyMultimedx Indomax21`), skipping `:<m>:make :<m>:writeCacheEntry`. Keep this list in sync with the ⚠️/🧪 status in README.md. When a module stabilizes, remove it there.
 - After any local build, clean generated dirs: `rm -rf */build .gradle` (they're gitignored, but keep the tree clean).
 
 ## Conventions
