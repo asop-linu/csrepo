@@ -2,6 +2,20 @@
 
 Semua perubahan pada repositori ini tercatat berdasarkan Conventional Commits.
 
+## 2026-12-13 - perbaikan link ekstraktor PusatFilm
+
+### Fixed
+
+- **PusatFilm** - pipeline ekstraktor diperbaiki:
+  - Semua share player di halaman (bukan hanya satu) diproses berurutan, maksimal 5, dengan dedupe URL.
+  - `CloudflareKiller` dipakai saat mengambil halaman player `kotakajaib.me` dan `playhydrax.com`.
+  - Fallback `loadExtractor` ditambahkan untuk player HydraX/Abyss bila `dec-abyss` gagal, dan untuk provider lain (StreamTape, GDrivePlayer, VikingFile).
+  - `loadLinks()` sekarang mengembalikan status `found` yang sebenarnya, bukan selalu `true`.
+
+### Version
+
+- PusatFilm 2 -> 3
+
 ## 2026-12-12 - perbaikan mainpage, ikon, dan pembersihan modul
 
 ### Added

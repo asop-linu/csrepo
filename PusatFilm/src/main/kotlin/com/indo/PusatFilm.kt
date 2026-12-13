@@ -1,6 +1,7 @@
 package com.indo
 
 import com.lagradost.cloudstream3.*
+import com.lagradost.cloudstream3.network.CloudflareKiller
 import com.lagradost.cloudstream3.utils.ExtractorLink
 import com.lagradost.cloudstream3.utils.ExtractorLinkType
 import com.lagradost.cloudstream3.utils.Qualities
@@ -219,6 +220,10 @@ class PusatFilm : MainAPI() {
         }
     }
 
+    private val cfKiller = CloudflareKiller()
+    private val browserUa =
+        "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/137.0.0.0 Safari/537.36"
+
     override suspend fun loadLinks(
         data: String,
         isCasting: Boolean,
@@ -229,23 +234,32 @@ class PusatFilm : MainAPI() {
 
         val unescaped = pageText.replace("\\\"", "\"").replace("\\/", "/")
 
-        val activeShare = Regex("""["']embedUrl["']:\s*["']https?://kotakajaib\.me/(?:embed|file)/([a-zA-Z0-9_-]+)""").find(unescaped)?.groupValues?.getOrNull(1)
+        val activeShare = Regex("""["']embedUrl["']:\s*["']https?://kotakajaib\.me/(?:embed|file)/([a-zA-Z0-9_-]+)""")
+            .find(unescaped)?.groupValues?.getOrNull(1)
 
-        val shares = if (!activeShare.isNullOrBlank()) {
-            listOf(activeShare)
-        } else {
-            Regex("""kotakajaib\.me/(?:embed|file)/([a-zA-Z0-9_-]+)""").findAll(unescaped)
-                .map { it.groupValues[1] }
-                .distinct()
-                .take(2)
-                .toList()
-        }
+        val allShares = Regex("""kotakajaib\.me/(?:embed|file)/([a-zA-Z0-9_-]+)""").findAll(unescaped)
+            .map { it.groupValues[1] }
+            .distinct()
+            .toList()
+
+        // Server aktif halaman ini didahulukan, lalu server lain sebagai cadangan.
+        val shares = (listOfNotNull(activeShare) + allShares).distinct().take(5)
+
+        val emitted = mutableSetOf<String>()
+        var found = false
 
         for (share in shares) {
-            extractKotakAjaib(share, data, subtitleCallback, callback)
+            if (extractKotakAjaib(share, data, subtitleCallback) { link ->
+                    if (emitted.add(link.url)) {
+                        found = true
+                        callback(link)
+                    }
+                }) {
+                // continue to next share as well, more servers = better chances
+            }
         }
 
-        return true
+        return found
     }
 
     private suspend fun extractKotakAjaib(
@@ -253,20 +267,20 @@ class PusatFilm : MainAPI() {
         refererUrl: String,
         subtitleCallback: (SubtitleFile) -> Unit,
         callback: (ExtractorLink) -> Unit
-    ) {
+    ): Boolean {
+        var any = false
         try {
             val embedUrl = "https://kotakajaib.me/embed/$share"
             val embedDoc = app.get(
                 embedUrl,
-                headers = mapOf(
-                    "User-Agent" to "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/137.0.0.0 Safari/537.36",
-                    "Referer" to refererUrl
-                )
+                headers = mapOf("User-Agent" to browserUa, "Referer" to refererUrl),
+                interceptor = cfKiller
             ).document
 
-            val kp = embedDoc.selectFirst("#kp") ?: return
-            val token = kp.attr("data-token").ifBlank { null } ?: return
+            val kp = embedDoc.selectFirst("#kp") ?: return any
+            val token = kp.attr("data-token").ifBlank { null } ?: return any
             val providers = kp.select("button[data-p]").map { it.attr("data-p") }.filter { it.isNotBlank() }
+                .distinct()
                 .ifEmpty { listOf("hydrax", "gdriveplayer") }
 
             for (provider in providers) {
@@ -276,10 +290,11 @@ class PusatFilm : MainAPI() {
                     val res = app.get(
                         sourceUrl,
                         headers = mapOf(
-                            "User-Agent" to "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/137.0.0.0 Safari/537.36",
+                            "User-Agent" to browserUa,
                             "Referer" to embedUrl,
                             "X-Requested-With" to "XMLHttpRequest"
-                        )
+                        ),
+                        interceptor = cfKiller
                     ).text
 
                     val resJson = JSONObject(res)
@@ -290,15 +305,21 @@ class PusatFilm : MainAPI() {
                     }
 
                     if (targetUrl.contains("playhydrax.com") || targetUrl.contains("abyssplayer.com")) {
-                        extractAbyss(targetUrl, embedUrl, subtitleCallback, callback)
+                        val ok = extractAbyss(targetUrl, embedUrl, subtitleCallback, callback)
+                        if (ok) any = true
+                        // Player berubah format: tetap coba extractor bawaan sebagai cadangan.
+                        if (!ok) {
+                            runCatching { loadExtractor(targetUrl, embedUrl, subtitleCallback, callback) }
+                        }
                     } else {
-                        loadExtractor(targetUrl, embedUrl, subtitleCallback, callback)
+                        runCatching { loadExtractor(targetUrl, embedUrl, subtitleCallback, callback) }
                     }
                 } catch (_: Exception) {
                 }
             }
         } catch (_: Exception) {
         }
+        return any
     }
 
     private suspend fun extractAbyss(
@@ -310,10 +331,8 @@ class PusatFilm : MainAPI() {
         return try {
             val areq = app.get(
                 embedUrl,
-                headers = mapOf(
-                    "User-Agent" to "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/137.0.0.0 Safari/537.36",
-                    "Referer" to refererUrl
-                )
+                headers = mapOf("User-Agent" to browserUa, "Referer" to refererUrl),
+                interceptor = cfKiller
             ).text
 
             val enc = Regex("""const\s+datas\s*=\s*"([^"]*)"""").find(areq)?.groupValues?.getOrNull(1) ?: return false
@@ -324,7 +343,7 @@ class PusatFilm : MainAPI() {
             val decRes = app.post(
                 "https://enc-dec.app/api/dec-abyss",
                 headers = mapOf(
-                    "User-Agent" to "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/137.0.0.0 Safari/537.36",
+                    "User-Agent" to browserUa,
                     "Content-Type" to "application/json",
                     "Origin" to "https://playhydrax.com",
                     "Referer" to "https://playhydrax.com/"
