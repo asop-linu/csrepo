@@ -67,7 +67,7 @@
 | ArrowTV | [arrowtv.net](https://arrowtv.net) | ✅ Stable |
 | BlurayUFR | [blurayufr.site](https://blurayufr.site) | ✅ Stable |
 | GfyMultimedx | [gfymultimedx.online](https://gfymultimedx.online) | ⚠️ Butuh login + Turnstile |
-| Idlix | [z4.idlixku.com](https://z4.idlixku.com) | 🧪 Development |
+| Idlix | [z4.idlixku.com](https://z4.idlixku.com) | ✅ Stable (ekstraktor lambat) |
 | Indomax21 | [idmxl.ink](https://idmxl.ink) | ⚠️ Sementara (domain berubah) |
 | KlikXXI | [klikxxi.app](https://klikxxi.app) | ✅ Stable |
 | LayarAsia | [server-1.layar.asia](https://server-1.layar.asia) | ⚠️ Cloudflare challenge (cek 2026-12-19) |
