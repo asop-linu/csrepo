@@ -103,26 +103,6 @@
     "name": "Donghub"
   },
   {
-    "iconUrl": "https://www.google.com/s2/favicons?domain=https://z3.idlixku.com&sz=%size%",
-    "apiVersion": 1,
-    "repositoryUrl": "https://github.com/asop-linu/csrepo",
-    "fileSize": 68889,
-    "status": 1,
-    "language": "id",
-    "authors": [
-      "asop-linu"
-    ],
-    "tvTypes": [
-      "Movie",
-      "TvSeries"
-    ],
-    "version": 4,
-    "internalName": "Idlix",
-    "description": "Film dan serial TV dari idlixku.com",
-    "url": "https://raw.githubusercontent.com/asop-linu/csrepo/builds/Idlix.cs3",
-    "name": "Idlix"
-  },
-  {
     "iconUrl": "https://www.google.com/s2/favicons?domain=klikxxi.shop&sz=%size%",
     "apiVersion": 1,
     "repositoryUrl": "https://github.com/asop-linu/csrepo",
