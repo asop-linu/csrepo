@@ -45,7 +45,7 @@
     "iconUrl": "https://www.google.com/s2/favicons?domain=https://arrowtv.net&sz=%size%",
     "apiVersion": 1,
     "repositoryUrl": "https://github.com/asop-linu/csrepo",
-    "fileSize": 31617,
+    "fileSize": 32322,
     "status": 1,
     "language": "en",
     "authors": [
@@ -56,7 +56,7 @@
       "TvSeries",
       "Anime"
     ],
-    "version": 5,
+    "version": 6,
     "internalName": "ArrowTV",
     "description": "Film, serial TV, dan anime dari arrowtv.net",
     "url": "https://raw.githubusercontent.com/asop-linu/csrepo/builds/ArrowTV.cs3",
@@ -183,27 +183,6 @@
     "description": "Anime, OVA, dan anime movie dari kuronime.sbs",
     "url": "https://raw.githubusercontent.com/asop-linu/csrepo/builds/Kuronime.cs3",
     "name": "Kuronime"
-  },
-  {
-    "iconUrl": "https://www.google.com/s2/favicons?domain=https://server-1.layar.asia&sz=%size%",
-    "apiVersion": 1,
-    "repositoryUrl": "https://github.com/asop-linu/csrepo",
-    "fileSize": 40062,
-    "status": 1,
-    "language": "id",
-    "authors": [
-      "asop-linu"
-    ],
-    "tvTypes": [
-      "Movie",
-      "TvSeries",
-      "AsianDrama"
-    ],
-    "version": 2,
-    "internalName": "LayarAsia",
-    "description": "Film, serial, dan drama Asia dari layar.asia",
-    "url": "https://raw.githubusercontent.com/asop-linu/csrepo/builds/LayarAsia.cs3",
-    "name": "LayarAsia"
   },
   {
     "iconUrl": "https://www.google.com/s2/favicons?domain=https://lk21.de&sz=%size%",
