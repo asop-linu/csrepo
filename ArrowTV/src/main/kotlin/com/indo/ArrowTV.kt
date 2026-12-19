@@ -12,13 +12,14 @@ import org.json.JSONObject
 /**
  * ArrowTV (arrowtv.net) — katalog TMDB + player iframe player.cinezo.live.
  *
- * Endpoint lama punkflix.net/movie/{tmdbId}.json sudah mati ("movie not found").
  * Player sekarang memakai backend proxy; semua URL hanya mau dilayani bila
  * Referer-nya player.cinezo.live:
  *  - film : {FLIKHUB}/movie?id={tmdbId}  (SSE, multi-sumber: dash/mp4/hls)
  *  - serial: {FLIKHUB}/tv?id={tmdbId}&season={s}&episode={e}  (SSE)
  *  - cadangan JSON: {YENIME}/movie|tv?...&mode=json&sources=zendaya&hevc=1
- *  - cadangan TV  : punkflix.net/tv/{tmdbId}/{s}/{e}.json  -> stream.hls (legacy, masih hidup)
+ *  - cadangan TV  : punkflix.net/tv/{tmdbId}/{s}/{e}.json  -> stream.hls (legacy)
+ *
+ * Catatan: endpoint punkflix movie JSON tidak dipakai (movie mengandalkan flikhub/yenime).
  */
 class ArrowTV : MainAPI() {
     override var mainUrl = "https://arrowtv.net"
@@ -128,7 +129,15 @@ class ArrowTV : MainAPI() {
         val doc = app.get(url, headers = ua).document
         val raw = doc.html().replace("\\\"", "\"").replace("\\u0026", "&")
 
-        val title = doc.title().substringBefore(" — ").trim().ifBlank { "ArrowTV $id" }
+        val embeddedTitle = id?.let {
+            Regex("\"t\":\\{\"id\":$it[^}]*\"title\":\"((?:[^\"\\\\]|\\\\.)*)\"").find(raw)?.groupValues?.get(1)
+                ?: Regex("\"t\":\\{\"id\":$it[^}]*\"name\":\"((?:[^\"\\\\]|\\\\.)*)\"").find(raw)?.groupValues?.get(1)
+        }?.replace("\\\"", "\"")?.replace("\\n", " ")?.trim()
+
+        val title = embeddedTitle?.takeIf { it.isNotBlank() && !it.all(Char::isDigit) }
+            ?: doc.title().substringBefore(" — ").substringBefore(" - ArrowTV").trim()
+                .takeIf { it.isNotBlank() && !it.equals("ArrowTV", true) && !it.all(Char::isDigit) }
+            ?: "ArrowTV $id"
         val poster = tmdbImage(Regex("\"poster\":\"(/[^\"]+)\"").find(raw)?.groupValues?.get(1))
         val genres = Regex("\"genres\":\\[([^\\]]*)\\]").find(raw)?.groupValues?.get(1)
             ?.let { group -> Regex("\"([^\"]+)\"").findAll(group).map { it.groupValues[1] }.toList() }

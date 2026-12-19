@@ -2,6 +2,26 @@
 
 Semua perubahan pada repositori ini tercatat berdasarkan Conventional Commits.
 
+## 2026-12-19 - perbaikan judul ArrowTV + cek kesehatan endpoint
+
+### Fixed
+
+- **ArrowTV** - `load()` tidak lagi bergantung hanya pada `<title>` halaman; judul diambil dulu dari payload RSC tertanam (`t.title`/`t.name`), lalu fallback ke `<title>`, lalu `ArrowTV {id}`. Mencegah judul tampil sebagai kode/ID saat title tag tidak terbaca.
+
+### Docs
+
+- **ArrowTV** - tambah catatan peringatan di README: sumber stream bergantung pada proxy pihak ketiga (`proxy1.flikhub.net`, `proxy.yenime.net`, fallback `punkflix.net` / player `player.cinezo.live`) yang bisa rotasi/mati.
+
+### Verification (2026-12-19, live)
+
+- API katalog ArrowTV OK: `trending`, `categories` (movie/tv), `platform`, `search`, `tv-episodes`.
+- Sumber stream OK: flikhub movie/tv (SSE, sumber zendaya/berlin), yenime movie/tv (JSON), punkflix TV legacy (HLS), subtitle flikhub.
+- `./gradlew :ArrowTV:assembleDebug` BUILD SUCCESSFUL.
+
+### Version
+
+- ArrowTV 5 -> 6
+
 ## 2026-12-13 - perbaikan link ekstraktor PusatFilm
 
 ### Fixed

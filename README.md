@@ -49,11 +49,11 @@
 | Anichin | [anichin.moe](https://anichin.moe) | ✅ Stable |
 | AnimeIndo | [anime-indo.lol](https://anime-indo.lol) | ✅ Stable |
 | Donghub | [donghive.vip](https://donghive.vip) | ✅ Stable |
-| Kuramanime | [v20.kuramanime.ing](https://v20.kuramanime.ing) | ✅ Stable |
+| Kuramanime | [v21.kuramanime.bet](https://v21.kuramanime.bet) | ✅ Stable |
 | Kuronime | [kuronime.sbs](https://kuronime.sbs) | ✅ Stable |
 | Nimegami | [nimegami.id](https://nimegami.id) | ✅ Stable |
 | Oploverz | [oploverz.mov](https://oploverz.mov) | ✅ Stable |
-| Otakudesu | [otakudesu.blog](https://otakudesu.blog) | ✅ Stable |
+| Otakudesu | [otakudesu.show](https://otakudesu.show) | ✅ Stable |
 | Sokuja | [x6.sokuja.uk](https://x6.sokuja.uk) | ✅ Stable |
 
 </div>
@@ -67,19 +67,25 @@
 | ArrowTV | [arrowtv.net](https://arrowtv.net) | ✅ Stable |
 | BlurayUFR | [blurayufr.site](https://blurayufr.site) | ✅ Stable |
 | GfyMultimedx | [gfymultimedx.online](https://gfymultimedx.online) | ⚠️ Butuh login + Turnstile |
-| Idlix | [z3.idlixku.com](https://z3.idlixku.com) | 🧪 Development |
+| Idlix | [z4.idlixku.com](https://z4.idlixku.com) | 🧪 Development |
 | Indomax21 | [idmxl.ink](https://idmxl.ink) | ⚠️ Sementara (domain berubah) |
-| KlikXXI | [klikxxi.shop](https://klikxxi.shop) | ✅ Stable |
-| LayarAsia | [server-1.layar.asia](https://server-1.layar.asia) | ✅ Stable |
-| LK21 | [lk21.de](https://lk21.de) | ✅ Stable |
-| MovieBox | [themoviebox.org](https://themoviebox.org) | ✅ Stable |
+| KlikXXI | [klikxxi.app](https://klikxxi.app) | ✅ Stable |
+| LayarAsia | [server-1.layar.asia](https://server-1.layar.asia) | ⚠️ Cloudflare challenge (cek 2026-12-19) |
+| LK21 | [tv13.lk21official.cc](https://tv13.lk21official.cc) | ✅ Stable |
+| MovieBox | [officialmoviebox.com](https://officialmoviebox.com) | ✅ Stable |
 | NGEFILM21 | [new39.ngefilm.site](https://new39.ngefilm.site) | ✅ Stable |
-| PusatFilm | [new1.pusatfilm21info.com](https://new1.pusatfilm21info.com) | ✅ Stable |
-| Sarangfilm | [sarangfilm.co](https://sarangfilm.co) | ✅ Stable |
+| PusatFilm | [pusatfilm21.asia](https://pusatfilm21.asia) | ✅ Stable |
+| Sarangfilm | [sarangfilm.global](https://sarangfilm.global) | ✅ Stable |
 | Sflix | [sflix.film](https://sflix.film) | ✅ Stable |
-| WGFilm21 | [rotator.wgfilm21.net](https://rotator.wgfilm21.net) | ✅ Stable |
+| WGFilm21 | [alternatif3.wgfilm21.net](https://alternatif3.wgfilm21.net) | ✅ Stable |
 
 </div>
+
+> ⚠️ **Catatan ArrowTV:** plugin ini bergantung pada proxy/host pihak ketiga untuk sumber stream (`proxy1.flikhub.net`, `proxy.yenime.net`, fallback `punkflix.net`, referer player `player.cinezo.live`) yang dapat rotasi domain atau mati sewaktu-waktu. Jika pemutaran gagal, biasanya penyebabnya di sisi proxy tersebut (bukan API katalog `arrowtv.net`). **Cek 2026-12-19:** API katalog (trending/categories/search/tv-episodes) dan endpoint sumber (flikhub movie/tv SSE, yenime JSON, punkflix TV legacy, subtitle) merespons normal.
+
+> ⚠️ **Catatan LayarAsia:** smoke check 2026-12-19 (`curl` + browser UA): `server-1.layar.asia` redirect ke `server-2.layar.asia` dan semua domain yang dicoba (`server-1/2/3.layar.asia`, `layar.asia`) menampilkan tantangan Cloudflare "Just a moment..." (403). Plugin saat ini belum punya bypass CF; kemungkinan gagal ambil data sampai domain/akses stabil atau ada penanganan CF.
+
+> ℹ️ **Smoke check domain (2026-12-19):** beberapa domain di README diperbarui ke domain final yang teramati (redirect 301/302, HTTP 200). Ini **bukan** jaminan extractor/playback aman; `mainUrl` di kode beberapa modul masih bisa tertinggal dan butuh verifikasi+update per modul bila benar-benar gagal.
 
 ---
 
