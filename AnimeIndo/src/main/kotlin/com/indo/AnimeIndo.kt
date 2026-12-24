@@ -26,6 +26,7 @@ class AnimeIndo : MainAPI() {
         "$mainUrl/page/" to "Episode Terbaru",
         "$mainUrl/movie/page/" to "Movie",
         "$mainUrl/genres/action/" to "Action",
+        "$mainUrl/genres/horror/" to "Horor",
         "$mainUrl/genres/erotica/" to "Erotica",
         "$mainUrl/genres/Harem/" to "Harem",
         "$mainUrl/genres/drama/" to "Drama",

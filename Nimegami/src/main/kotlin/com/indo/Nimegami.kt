@@ -27,7 +27,8 @@ class Nimegami : MainAPI() {
         "$mainUrl/anime/?status=RELEASING&sort=updated" to "Sedang Tayang (Ongoing)",
         "$mainUrl/anime/?status=FINISHED&sort=updated" to "Tamat (Completed)",
         "$mainUrl/anime/?sort=popular" to "Paling Populer",
-        "$mainUrl/anime/?type=MOVIE&sort=updated" to "Film Anime"
+        "$mainUrl/anime/?type=MOVIE&sort=updated" to "Film Anime",
+        "$mainUrl/anime/?genre=Horror&sort=updated" to "Horor"
     )
 
     private fun parseQuality(format: String): Int {

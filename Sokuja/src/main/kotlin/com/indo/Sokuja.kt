@@ -30,12 +30,13 @@ class Sokuja : MainAPI() {
         "$mainUrl/anime/?status=ongoing&order=update&page=" to "Sedang Tayang (Ongoing)",
         "$mainUrl/anime/?status=completed&order=update&page=" to "Tamat (Completed)",
         "$mainUrl/anime/?type=movie&order=update&page=" to "Anime Movie",
-        "$mainUrl/genres/action/?page=" to "Action",
-        "$mainUrl/genres/drama/?page=" to "Drama",
-        "$mainUrl/genres/romance/?page=" to "Romance",
-        "$mainUrl/genres/comedy/?page=" to "Komedi",
-        "$mainUrl/genres/harem/?page=" to "Harem",
-        "$mainUrl/genres/ecchi/?page=" to "Ecchi"
+        "$mainUrl/genre/action/?page=" to "Action",
+        "$mainUrl/genre/horror/?page=" to "Horor",
+        "$mainUrl/genre/drama/?page=" to "Drama",
+        "$mainUrl/genre/romance/?page=" to "Romance",
+        "$mainUrl/genre/comedy/?page=" to "Komedi",
+        "$mainUrl/genre/harem/?page=" to "Harem",
+        "$mainUrl/genre/ecchi/?page=" to "Ecchi"
     )
 
     private fun parseQuality(format: String?): Int {

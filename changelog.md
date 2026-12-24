@@ -2,6 +2,43 @@
 
 Semua perubahan pada repositori ini tercatat berdasarkan Conventional Commits.
 
+## 2026-12-25 - perbaikan playback aoneroom (MovieBox, Sflix) + PixelDrain (Otakudesu, Kuramanime)
+
+### Fixed
+
+- **MovieBox** - `mainUrl` dipindah ke `officialmoviebox.com` (`themoviebox.org` sudah rotate domain). `load()` dan `loadLinks()` tidak lagi bergantung pada `/detail` (403 untuk non-browser) maupun v1 `subject/play` unsigned (streamSignType=0, sudah mati). Metadata subject diambil dari `ranking-list/content` yang sudah lengkap; player menggunakan `subject/play/v2` dengan signing protokol aoneroom (ECDH P-256 session, HKDF sign key, HMAC `wefeed-play-sign-v1`, header `X-Play-*`, `X-Play-Fingerprint`, `X-Client-Token`). Session di-cache hingga `expires_at`. Version 5→6.
+- **Sflix** - `load()` dan `loadLinks()` diarahkan dari `/detail` (403) + v1 unsigned play ke `ranking-list/content` metadata + `subject/play/v2` signed sama seperti MovieBox. `USER_AGENT` yang belum didefinisikan diganti dengan UA lokal. Version 2→3.
+- **Otakudesu** & **Kuramanime** - link PixelDrain (`link.desustream.com/?id=<b64>` → 302 ke pixeldrain) sebelumnya diekstrak sebagai `ExtractorLink` yang gagal diputar oleh built-in extractor CloudStream. Sekarang diemit sebagai direct-media link (nama plugin, URL `https://pixeldrain.com/api/file/<id>`, header `User-Agent` browser, referer `https://pixeldrain.com/`) sehingga diputar langsung.
+
+### Version
+
+- MovieBox 5->6, Sflix 2->3.
+
+## 2026-12-24 - genre horror di mainpage semua plugin
+
+### Added
+
+Genre "Horor" ditambahkan ke `mainPage` seluruh plugin, sehingga setiap modul punya shelf horror.
+
+- **Anichin** - `?genre%5B%5D=horror` (pola query site).
+- **AnimeIndo** - `/genres/horror/`.
+- **Donghub** - `/genres/horor/` (ejaan site memakai "horor", bukan "horror").
+- **Kuramanime** - `properties/genre/horror?order_by=updated&page=`.
+- **NGEFILM21** - `/Genre/horror/` (huruf besar, pola site).
+- **Sokuja** - `/genre/horror/?page=` (memperbaiki pola lama `/genres/` yang 404; semua entry genre diselaraskan ke `/genre/`).
+- **Nimegami** - `?genre=Horror&sort=updated`.
+- **Oploverz** - `genre-horror` (filter lokal atas genre "Horror" dari API).
+- **Kuronime** - `/genres/horror/page/` (catatan: site JS-render, shelf bisa tipis).
+- **LK21** - `/genre/horror` di sisi movie (catatan: mainUrl `lk21.de` redirect ke `tv14.lk21official.cc`, perlu di-verify).
+- **LayarAsia** - `?genre%5B%5D=horror` (catatan: saat ini diblokir Cloudflare).
+- **Sflix** & **MovieBox** - API aoneroom tidak punya tab genre horror; ditambahkan entry `genre-horror` yang mengambil ranking base lalu filter lokal via field `genre` (verified: katalog aoneroom memuat judul bertag "Horror").
+
+Sudah punya horror sebelumnya (tidak diubah): ArrowTV, Idlix, BlurayUFR, GfyMultimedx, Indomax21, KlikXXI, Otakudesu, PusatFilm, Sarangfilm, WGFilm21.
+
+### Version
+
+- Anichin 4->5, AnimeIndo 4->5, Donghub 4->5, Kuramanime 7->8, NGEFILM21 4->5, Sokuja 5->6, Nimegami 4->5, Oploverz 5->6, Kuronime 4->5, LK21 10->11, LayarAsia 2->3, Sflix 1->2, MovieBox 4->5.
+
 ## 2026-12-19 - perbaikan judul ArrowTV + cek kesehatan endpoint
 
 ### Fixed

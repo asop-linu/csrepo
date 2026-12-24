@@ -178,14 +178,17 @@ class Otakudesu : MainAPI() {
                 } else {
                     when {
                         lowerUrl.contains("pixeldrain.com") -> {
-                            val pdId = Regex("pixeldrain\\.com/u/(\\w+)")
+                            val pdId = Regex("pixeldrain\\.com/(?:u|api/file|d)/(\\w+)")
                                 .find(fixedUrl)
                                 ?.groupValues
                                 ?.getOrNull(1)
                             if (pdId != null) {
-                                callback(newExtractorLink("PixelDrain", serverName, "https://pixeldrain.com/api/file/$pdId") {
+                                // Emis link media langsung ke /api/file/<id> agar CloudStream
+                                // tidak me-rute ke built-in "PixelDrain" extractor yang error.
+                                callback(newExtractorLink(name, serverName, "https://pixeldrain.com/api/file/$pdId") {
                                     this.quality = quality
-                                    this.referer = fixedUrl
+                                    this.referer = "https://pixeldrain.com/"
+                                    this.headers = mapOf("User-Agent" to ua["User-Agent"].orEmpty())
                                 })
                             } else {
                                 loadExtractor(fixedUrl, data, subtitleCallback, callback)

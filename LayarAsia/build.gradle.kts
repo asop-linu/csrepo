@@ -1,4 +1,4 @@
-version = 2
+version = 3
 
 cloudstream {
     description = "Film, serial, dan drama Asia dari layar.asia"

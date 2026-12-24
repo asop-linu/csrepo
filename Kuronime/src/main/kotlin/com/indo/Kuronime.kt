@@ -39,6 +39,7 @@ class Kuronime : MainAPI() {
         "$mainUrl/ongoing-anime/page/" to "Sedang Tayang (Ongoing)",
         "$mainUrl/anime/page/" to "Daftar Anime",
         "$mainUrl/genres/action/page/" to "Action",
+        "$mainUrl/genres/horror/page/" to "Horor",
         "$mainUrl/genres/drama/page/" to "Drama",
         "$mainUrl/genres/fantasy/page/" to "Fantasy",
         "$mainUrl/genres/romance/page/" to "Romance",

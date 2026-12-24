@@ -35,6 +35,7 @@ class Anichin : MainAPI() {
         "$mainUrl/anime/?genre%5B%5D=action" to "Action",
         "$mainUrl/anime/?genre%5B%5D=drama" to "Drama",
         "$mainUrl/anime/?genre%5B%5D=comedy" to "Comedy",
+        "$mainUrl/anime/?genre%5B%5D=horror" to "Horor",
         "$mainUrl/anime/?genre%5B%5D=ecchi" to "Ecchi",
         "$mainUrl/anime/?genre%5B%5D=romance" to "Romance"
     )

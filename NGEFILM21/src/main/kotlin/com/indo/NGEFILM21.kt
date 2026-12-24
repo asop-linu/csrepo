@@ -26,6 +26,7 @@ open class MuviproBase : MainAPI() {
         "$mainUrl/" to "Film Terbaru",
         "$mainUrl/tv/" to "Series TV",
         "$mainUrl/category/action/" to "Action",
+        "$mainUrl/Genre/horror/" to "Horor",
         "$mainUrl/category/comedy/" to "Komedi",
         "$mainUrl/category/drama/" to "Drama",
         "$mainUrl/country/indonesia/" to "Indonesia",

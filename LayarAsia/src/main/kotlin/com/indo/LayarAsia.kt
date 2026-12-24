@@ -32,6 +32,7 @@ class LayarAsia : MainAPI() {
     override val mainPage = mainPageOf(
         "$mainUrl/" to "Rilisan Terbaru",
         "$mainUrl/series/?genre%5B%5D=drama-korea&status=&type=&order=update" to "Drakor",
+        "$mainUrl/series/?genre%5B%5D=horror&status=&type=&order=update" to "Horor",
         "$mainUrl/series/?country%5B%5D=china&status=&type=&order=update" to "Drachin",
         "$mainUrl/series/?type=movie&order=latest" to "Movie",
         "$mainUrl/series/?genre%5B%5D=varshow&order=update" to "Variety Show",

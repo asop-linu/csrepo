@@ -29,6 +29,7 @@ class Donghub : MainAPI() {
         "$mainUrl/anime/" to "Series",
         "$mainUrl/genres/action/" to "Action",
         "$mainUrl/genres/drama/" to "Drama",
+        "$mainUrl/genres/horor/" to "Horor",
         "$mainUrl/genres/romance/" to "Romance",
         "$mainUrl/genres/fantasy/" to "Fantasy",
         "$mainUrl/genres/comedy/" to "Komedi",

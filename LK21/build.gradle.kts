@@ -1,4 +1,4 @@
-version = 10
+version = 11
 
 cloudstream {
     description = "Film dan serial TV dari lk21.de"

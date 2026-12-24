@@ -25,6 +25,7 @@ class Kuramanime : MainAPI() {
         "$mainUrl/quick/ongoing?order_by=popular&page=" to "Populer",
         "$mainUrl/quick/movie?order_by=updated&page=" to "Film Anime",
         "$mainUrl/properties/genre/action?order_by=updated&page=" to "Action",
+        "$mainUrl/properties/genre/horror?order_by=updated&page=" to "Horor",
         "$mainUrl/properties/genre/drama?order_by=updated&page=" to "Drama",
         "$mainUrl/properties/genre/romance?order_by=updated&page=" to "Romance",
         "$mainUrl/properties/genre/comedy?order_by=updated&page=" to "Komedi",
@@ -240,9 +241,12 @@ class Kuramanime : MainAPI() {
                                     val href = a.attr("href").ifBlank { null } ?: return@forEach
                                     val pdId = Regex("pixeldrain\\.com/[du]/(\\w+)").find(href)?.groupValues?.getOrNull(1)
                                     if (pdId != null) {
-                                        callback(newExtractorLink("PixelDrain", "PixelDrain", "https://pixeldrain.com/api/file/$pdId") {
+                                        // Emis link media langsung ke /api/file/<id> agar CloudStream
+                                        // tidak me-rute ke built-in "PixelDrain" extractor yang error.
+                                        callback(newExtractorLink(name, "PixelDrain", "https://pixeldrain.com/api/file/$pdId") {
                                             this.quality = currentQuality
                                             this.referer = "https://pixeldrain.com/"
+                                            this.headers = defaultHeaders
                                         })
                                         found = true
                                     }

@@ -70,6 +70,7 @@ class Oploverz : MainAPI() {
         "genre-drama" to "Drama",
         "genre-romance" to "Romance",
         "genre-comedy" to "Komedi",
+        "genre-horror" to "Horor",
         "genre-harem" to "Harem",
         "genre-ecchi" to "Ecchi"
     )

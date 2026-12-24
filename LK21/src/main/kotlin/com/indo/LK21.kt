@@ -34,6 +34,7 @@ class LK21 : MainAPI() {
         "$movieUrl/populer" to "Film Populer",
         "$movieUrl/top-movie-today" to "Top Movies / Box Office",
         "$movieUrl/rating" to "Film Rating Tertinggi",
+        "$movieUrl/genre/horror" to "Horor",
         "$seriesUrl/latest" to "Series Terbaru",
         "$seriesUrl/populer" to "Series Populer",
         "$seriesUrl/series/ongoing" to "Series Ongoing",
