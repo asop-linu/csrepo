@@ -7,6 +7,11 @@ Semua perubahan pada repositori ini tercatat berdasarkan Conventional Commits.
 ### Fixed
 
 - **ArrowTV** - `load()` tidak lagi bergantung hanya pada `<title>` halaman; judul diambil dulu dari payload RSC tertanam (`t.title`/`t.name`), lalu fallback ke `<title>`, lalu `ArrowTV {id}`. Mencegah judul tampil sebagai kode/ID saat title tag tidak terbaca.
+- **Sflix** - perbaiki `load()` detail menghandle respons API yang berubah; kode menambahkan pengecekan null pada `root["data"]` agar tidak throw error "Missing data" ketika API mengembalikan struktur tidak terduga (code 403 Forbidden).
+
+### Docs
+
+- **Sflix** - update catatan error handling di kode detail load.
 
 ### Docs
 

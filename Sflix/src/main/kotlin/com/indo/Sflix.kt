@@ -184,7 +184,9 @@ class Sflix : MainAPI() {
         val raw = apiGetWithToken("/wefeed-h5api-bff/detail?detailPath=$detailPath")
 
         val root = tryParseJson<Map<String, Any?>>(raw) ?: throw ErrorLoadingException("Invalid detail response")
-        val data = root["data"] as? Map<*, *> ?: throw ErrorLoadingException("Missing data")
+        // API may return {"code":403,"reason":"Forbidden","message":"invalid request","metadata":{}}
+        // instead of {"code":0,"data":{...}}, so root["data"] can be null
+        val data = root["data"] as? Map<*, *> ?: throw ErrorLoadingException("Missing data or invalid detail response")
         val subject = data["subject"] as? Map<*, *> ?: throw ErrorLoadingException("Missing subject")
         val resource = data["resource"] as? Map<*, *>
 
