@@ -271,7 +271,7 @@
     "iconUrl": "https://www.google.com/s2/favicons?domain=https://new1.pusatfilm21info.com&sz=%size%",
     "apiVersion": 1,
     "repositoryUrl": "https://github.com/asop-linu/csrepo",
-    "fileSize": 29071,
+    "fileSize": 29400,
     "status": 1,
     "language": "id",
     "authors": [
@@ -281,7 +281,7 @@
       "Movie",
       "TvSeries"
     ],
-    "version": 4,
+    "version": 5,
     "internalName": "PusatFilm",
     "description": "Film dan serial TV dari pusatfilm21info.com",
     "url": "https://raw.githubusercontent.com/asop-linu/csrepo/builds/PusatFilm.cs3",
