@@ -30,7 +30,7 @@ import java.net.URLEncoder
  * (butuh Referer https://abyssplayer.com/).
  */
 class Oploverz : MainAPI() {
-    override var mainUrl = "https://oploverz.diy"
+    override var mainUrl = "https://oploverz.xin"
     override var name = "Oploverz"
     override val hasMainPage = true
     override var lang = "id"
@@ -456,22 +456,37 @@ class Oploverz : MainAPI() {
         val result = JSONArray()
         val number = episode.optString("episodeNumber").ifBlank { return result }
         val slug = episode.optJSONObject("series")?.optString("slug").orEmpty().ifBlank { return result }
-        val html = try {
-            app.get("$mainUrl/series/$slug/episode/$number", headers = headers).text
-        } catch (_: Exception) {
-            return result
-        }
-        val arrText = Regex("""streamUrl\s*:\s*(\[[^\]]*\])""").find(html)?.groupValues?.getOrNull(1)
-            ?: return result
-        Regex("""\{[^{}]*?source\s*:\s*"([^"]*)"[^{}]*?url\s*:\s*"([^"]+)"[^{}]*?\}""")
-            .findAll(arrText).forEach { m ->
-                result.put(JSONObject().apply {
-                    put("source", m.groupValues[1])
-                    put("url", m.groupValues[2])
-                })
+        val candidates = listOf(mainUrl, "https://oploverz.xin", "https://oploverz.mov").distinct()
+        var html = ""
+        for (base in candidates) {
+            html = try {
+                app.get("$base/series/$slug/episode/$number", headers = headers).text
+            } catch (_: Exception) {
+                ""
             }
+            if (html.contains("streamUrl") || html.contains("filedon.co/embed")) break
+        }
+        if (html.isBlank()) return result
+        val arrText = Regex("""streamUrl\s*:\s*(\[[^\]]*\])""").find(html)?.groupValues?.getOrNull(1)
+        if (arrText != null) {
+            Regex("""\{[^{}]*?source\s*:\s*"([^"]*)"[^{}]*?url\s*:\s*"([^"]+)"[^{}]*?\}""")
+                .findAll(arrText).forEach { m ->
+                    result.put(JSONObject().apply {
+                        put("source", m.groupValues[1])
+                        put("url", m.groupValues[2])
+                    })
+                }
+            if (result.length() == 0) {
+                Regex("""https?://[^"\s,}\]]+""").findAll(arrText).forEach { m ->
+                    result.put(JSONObject().apply {
+                        put("source", "HD")
+                        put("url", m.value)
+                    })
+                }
+            }
+        }
         if (result.length() == 0) {
-            Regex("""https?://[^"\s,}\]]+""").findAll(arrText).forEach { m ->
+            Regex("""https?://filedon\.co/embed/[A-Za-z0-9_-]+""").findAll(html).forEach { m ->
                 result.put(JSONObject().apply {
                     put("source", "HD")
                     put("url", m.value)

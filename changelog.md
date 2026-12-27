@@ -1,3 +1,7 @@
+## Oploverz
+- Fix tidak ada tautan: default domain ke `oploverz.xin` (bukan `oploverz.diy` redirect portal), fallback domain saat ambil halaman episode, fallback regex filedon embed.
+- Bump `version` 7 -> 8.
+
 ## LK21
 - Fix main page: hapus section series, tampilkan section film saja (terbaru/populer/top/rating/genre).
 
