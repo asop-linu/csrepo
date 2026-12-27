@@ -311,7 +311,7 @@
     "iconUrl": "https://www.google.com/s2/favicons?domain=https://sflix.film&sz=%size%",
     "apiVersion": 1,
     "repositoryUrl": "https://github.com/asop-linu/csrepo",
-    "fileSize": 43349,
+    "fileSize": 41448,
     "status": 1,
     "language": "id",
     "authors": [
@@ -322,7 +322,7 @@
       "Movie",
       "TvSeries"
     ],
-    "version": 4,
+    "version": 5,
     "internalName": "Sflix",
     "description": "Anime, film, dan serial TV dari sflix.film",
     "url": "https://raw.githubusercontent.com/asop-linu/csrepo/builds/Sflix.cs3",
