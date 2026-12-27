@@ -7,6 +7,7 @@ import com.lagradost.cloudstream3.LoadResponse.Companion.addMalId
 import com.lagradost.cloudstream3.extractors.helper.AesHelper
 import com.lagradost.cloudstream3.utils.AppUtils.tryParseJson
 import com.lagradost.cloudstream3.utils.ExtractorLink
+import com.lagradost.cloudstream3.utils.ExtractorLinkType
 import com.lagradost.cloudstream3.utils.M3u8Helper
 import com.lagradost.cloudstream3.utils.Qualities
 import com.lagradost.cloudstream3.utils.getQualityFromName
@@ -217,58 +218,159 @@ class Kuronime : MainAPI() {
         callback: (ExtractorLink) -> Unit
     ): Boolean {
         val req = app.get(data)
-        val document = req.document
-        val currentBaseUrl = getBaseUrl(req.url)
+        val realUrl = req.url
+        val slug = realUrl.trimEnd('/').substringAfterLast("/").ifBlank {
+            data.trimEnd('/').substringAfterLast("/")
+        }
+        if (slug.isBlank()) return false
 
-        // Situs memuat player lewat API animeku; id episode disimpan di variabel script ini.
-        val scriptData = document.select("script").map { it.data() }
-            .firstOrNull { it.contains("_0xa100d42aa") }
-            ?: return false
+        // Ambil CSRF token (set cookie XSRF-TOKEN) lalu POST stream API terenkripsi.
+        val cookieHeader = req.cookies.entries.joinToString("; ") { "${it.key}=${it.value}" }
+        val csrfRes = runCatching {
+            app.get(
+                "$mainUrl/api/v1/csrf-token",
+                headers = mapOf(
+                    "Accept" to "application/json",
+                    "X-Requested-With" to "XMLHttpRequest",
+                    "Cookie" to cookieHeader,
+                    "Referer" to realUrl,
+                    "User-Agent" to "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
+                ),
+                referer = realUrl
+            )
+        }.getOrNull()
+        val allCookies = (req.cookies + (csrfRes?.cookies ?: emptyMap()))
+        val cookieStr = allCookies.entries.joinToString("; ") { "${it.key}=${it.value}" }
+        val xsrf = allCookies.entries.firstOrNull { it.key.contains("xsrf", true) }?.value?.let { urlDecode(it) } ?: ""
 
-        val id = scriptData.substringAfter("_0xa100d42aa = \"").substringBefore("\";")
-        if (id.isBlank()) return false
+        val enc = KuroCrypto()
+        val body = """{"k":"${enc.publicKeyB64()}"}"""
+        val streamRaw = runCatching {
+            app.post(
+                "$mainUrl/api/v1/episodes/$slug/stream",
+                requestBody = body.toRequestBody(RequestBodyTypes.JSON.toMediaTypeOrNull()),
+                headers = mapOf(
+                    "Accept" to "application/json",
+                    "Content-Type" to "application/json",
+                    "Origin" to mainUrl,
+                    "Referer" to realUrl,
+                    "X-Requested-With" to "XMLHttpRequest",
+                    "Cookie" to cookieStr,
+                    "X-XSRF-TOKEN" to xsrf,
+                    "User-Agent" to "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
+                ),
+                referer = realUrl
+            ).text
+        }.getOrNull() ?: return false
 
-        val servers = app.post(
-            "$animekuUrl/api/v9/sources",
-            requestBody = """{"id":"$id"}""".toRequestBody(RequestBodyTypes.JSON.toMediaTypeOrNull()),
-            referer = "$currentBaseUrl/"
-        ).parsedSafe<Servers>() ?: return false
+        val streamJson = enc.decryptIfNeeded(streamRaw, "stream") ?: streamRaw
+        val obj = runCatching { org.json.JSONObject(streamJson) }.getOrNull() ?: return false
 
         var found = false
+        val m3u8 = obj.optString("url").takeIf { it.isNotBlank() && it.startsWith("http") }
+        if (m3u8 != null) {
+            val headers = mapOf("Referer" to "$mainUrl/", "Origin" to mainUrl, "User-Agent" to "Mozilla/5.0")
+            runCatching {
+                M3u8Helper.generateM3u8(this.name, m3u8, "$mainUrl/", headers = headers).forEach { callback(it); found = true }
+            }.onFailure {
+                callback(newExtractorLink(this.name, "${this.name} VIP", m3u8, ExtractorLinkType.M3U8) {
+                    this.referer = "$mainUrl/"
+                    this.quality = Qualities.Unknown.value
+                })
+                found = true
+            }
+        }
 
-        // Sumber utama: HLS terenkripsi AES-CBC (passphrase KEY).
-        try {
-            val srcEnc = servers.src
-            if (!srcEnc.isNullOrBlank()) {
-                val decrypt = AesHelper.cryptoAESHandler(
-                    base64Decode(srcEnc), KEY.toByteArray(), false, "AES/CBC/NoPadding"
-                )
-                val source = tryParseJson<Sources>(decrypt?.toJsonFormat())?.src?.replace("\\", "")
-                if (!source.isNullOrBlank()) {
-                    M3u8Helper.generateM3u8(
-                        this.name, source, "$animekuUrl/", headers = mapOf("Origin" to animekuUrl)
-                    ).forEach { callback(it); found = true }
+        // Mirrors (embed hosts)
+        val mirrors = obj.optJSONArray("mirrors")
+        if (mirrors != null) {
+            for (i in 0 until mirrors.length()) {
+                val m = mirrors.optJSONObject(i) ?: continue
+                val host = m.optString("host").lowercase()
+                val label = m.optString("name").ifBlank { host }
+                val sources = m.optJSONArray("sources")
+                val qualityName = sources?.optJSONObject(0)?.optString("label") ?: ""
+                // resolve mirror URL via API
+                if (sources != null) {
+                    for (j in 0 until sources.length()) {
+                        val sObj = sources.optJSONObject(j) ?: continue
+                        val qLabel = sObj.optString("label").ifBlank { qualityName }
+                        val mirrorUrl = resolveMirror(slug, host, qLabel, realUrl, cookieStr, xsrf)
+                        if (!mirrorUrl.isNullOrBlank()) {
+                            loadFixedExtractor(mirrorUrl, qLabel, "$mainUrl/", subtitleCallback, callback)
+                            found = true
+                        }
+                    }
                 }
             }
-        } catch (_: Exception) { }
+        }
 
-        // Mirror: daftar embed per kualitas (doodstream, mp4upload, dll).
-        try {
-            val mirrorEnc = servers.mirror
-            if (!mirrorEnc.isNullOrBlank()) {
-                val decrypt = AesHelper.cryptoAESHandler(
-                    base64Decode(mirrorEnc), KEY.toByteArray(), false, "AES/CBC/NoPadding"
-                )
-                tryParseJson<Mirrors>(decrypt)?.embed?.forEach { (quality, entries) ->
-                    entries.forEach { (_, embed) ->
-                        loadFixedExtractor(embed, quality.removePrefix("v"), "$currentBaseUrl/", subtitleCallback, callback)
+        // Embeds langsung dari response
+        val embeds = obj.optJSONArray("embeds")
+        if (embeds != null) {
+            for (i in 0 until embeds.length()) {
+                val e = embeds.optJSONObject(i) ?: continue
+                val url = e.optString("url").ifBlank { e.optString("src") }
+                if (url.isNullOrBlank()) continue
+                val q = e.optString("label").ifBlank { e.optString("quality") }
+                loadFixedExtractor(url, q, "$mainUrl/", subtitleCallback, callback)
+                found = true
+            }
+        }
+
+        // Blogger endpoint
+        val blogger = obj.optJSONObject("blogger")
+        val bloggerEndpoint = blogger?.optString("endpoint")?.takeIf { it.isNotBlank() && it.startsWith("http") }
+        if (bloggerEndpoint != null) {
+            runCatching {
+                val bRes = app.get(bloggerEndpoint, headers = mapOf("Accept" to "application/json", "Referer" to realUrl, "User-Agent" to "Mozilla/5.0")).text
+                val bObj = runCatching { org.json.JSONObject(bRes) }.getOrNull()
+                val srcs = bObj?.optJSONArray("sources")
+                if (srcs != null) {
+                    for (i in 0 until srcs.length()) {
+                        val so = srcs.optJSONObject(i) ?: continue
+                        val link = so.optString("link").ifBlank { so.optString("src") }
+                        if (link.isNullOrBlank()) continue
+                        val lab = so.optString("label").ifBlank { "Blogger" }
+                        callback(newExtractorLink(this.name, "${this.name} $lab", link, if (link.contains(".m3u8")) ExtractorLinkType.M3U8 else ExtractorLinkType.VIDEO) {
+                            this.referer = "$mainUrl/"
+                            this.quality = getQualityFromName(lab)
+                        })
                         found = true
                     }
                 }
             }
-        } catch (_: Exception) { }
+        }
 
         return found
+    }
+
+    private fun urlDecode(s: String): String = try { java.net.URLDecoder.decode(s, "UTF-8") } catch (_: Exception) { s }
+
+    private suspend fun resolveMirror(slug: String, host: String, label: String, referer: String, cookieStr: String, xsrf: String): String? {
+        val enc = KuroCrypto()
+        val body = """{"kind":"embed","host":"$host","label":"$label","k":"${enc.publicKeyB64()}"}"""
+        val raw = runCatching {
+            app.post(
+                "$mainUrl/api/v1/episodes/$slug/mirror",
+                requestBody = body.toRequestBody(RequestBodyTypes.JSON.toMediaTypeOrNull()),
+                headers = mapOf(
+                    "Accept" to "application/json",
+                    "Content-Type" to "application/json",
+                    "Origin" to mainUrl,
+                    "Referer" to referer,
+                    "X-Requested-With" to "XMLHttpRequest",
+                    "Cookie" to cookieStr,
+                    "X-XSRF-TOKEN" to xsrf,
+                    "User-Agent" to "Mozilla/5.0"
+                ),
+                referer = referer
+            ).text
+        }.getOrNull() ?: return null
+        val json = enc.decryptIfNeeded(raw, "mirror") ?: raw
+        val obj = runCatching { org.json.JSONObject(json) }.getOrNull() ?: return null
+        val url = obj.optString("url").takeIf { it.startsWith("https://") } ?: return null
+        return url
     }
 
     private suspend fun loadFixedExtractor(
@@ -314,4 +416,86 @@ class Kuronime : MainAPI() {
     data class Mirrors(
         @JsonProperty("embed") val embed: Map<String, Map<String, String>> = emptyMap(),
     )
+}
+
+private class KuroCrypto {
+    private val keyPair = java.security.KeyPairGenerator.getInstance("EC").apply {
+        initialize(java.security.spec.ECGenParameterSpec("secp256r1"))
+    }.generateKeyPair()
+    private val pubRaw: ByteArray = (keyPair.public as java.security.interfaces.ECPublicKey).let { pk ->
+        val p = pk.w
+        val x = p.affineX.toByteArray().takeLast(32).toByteArray().pad32()
+        val y = p.affineY.toByteArray().takeLast(32).toByteArray().pad32()
+        byteArrayOf(0x04) + x + y
+    }
+
+    fun publicKeyB64(): String = b64u(pubRaw)
+
+    fun decryptIfNeeded(raw: String, purpose: String): String? {
+        val obj = runCatching { org.json.JSONObject(raw) }.getOrNull() ?: return null
+        if (obj.optInt("v") != 1 || !obj.has("k") || !obj.has("n") || !obj.has("c")) return null
+        return runCatching { decrypt(obj, purpose) }.getOrNull()
+    }
+
+    private fun decrypt(obj: org.json.JSONObject, purpose: String): String {
+        val serverPub = b64uDec(obj.getString("k"))
+        val iv = b64uDec(obj.getString("n"))
+        val ct = b64uDec(obj.getString("c"))
+
+        val ecSpec = java.security.spec.ECParameterSpec(
+            java.security.spec.EllipticCurve(
+                java.security.spec.ECFieldFp(java.math.BigInteger("FFFFFFFF00000001000000000000000000000000FFFFFFFFFFFFFFFFFFFFFFFF", 16)),
+                java.math.BigInteger("FFFFFFFF00000001000000000000000000000000FFFFFFFFFFFFFFFFFFFFFFFC", 16),
+                java.math.BigInteger("5AC635D8AA3A93E7B3EBBD55769886BC651D06B0CC53B0F63BCE3C3E27D2604B", 16)
+            ),
+            java.security.spec.ECPoint(
+                java.math.BigInteger("6B17D1F2E12C4247F8BCE6E563A440F277037D812DEB33A0F4A13945D898C296", 16),
+                java.math.BigInteger("4FE342E2FE1A7F9B8EE7EB4A7C0F9E162BCE33576B315ECECBB6406837BF51F5", 16)
+            ),
+            java.math.BigInteger("FFFFFFFF00000000FFFFFFFFFFFFFFFFBCE6FAADA7179E84F3B9CAC2FC632551", 16),
+            1
+        )
+        val point = java.security.spec.ECPoint(
+            java.math.BigInteger(1, serverPub.copyOfRange(1, 33)),
+            java.math.BigInteger(1, serverPub.copyOfRange(33, 65))
+        )
+        val serverKey = java.security.KeyFactory.getInstance("EC")
+            .generatePublic(java.security.spec.ECPublicKeySpec(point, ecSpec))
+
+        val ka = javax.crypto.KeyAgreement.getInstance("ECDH")
+        ka.init(keyPair.private)
+        ka.doPhase(serverKey, true)
+        val secret = ka.generateSecret()
+
+        val info = "kuro-response-v1:$purpose".toByteArray(Charsets.UTF_8)
+        val key = hkdfSha256(secret, pubRaw, info, 32)
+
+        val cipher = javax.crypto.Cipher.getInstance("AES/GCM/NoPadding")
+        cipher.init(
+            javax.crypto.Cipher.DECRYPT_MODE,
+            javax.crypto.spec.SecretKeySpec(key, "AES"),
+            javax.crypto.spec.GCMParameterSpec(128, iv)
+        )
+        cipher.updateAAD("v1:$purpose".toByteArray(Charsets.UTF_8))
+        return String(cipher.doFinal(ct), Charsets.UTF_8)
+    }
+
+    private fun hkdfSha256(ikm: ByteArray, salt: ByteArray, info: ByteArray, len: Int): ByteArray {
+        val mac = javax.crypto.Mac.getInstance("HmacSHA256")
+        mac.init(javax.crypto.spec.SecretKeySpec(salt, "HmacSHA256"))
+        val prk = mac.doFinal(ikm)
+        mac.init(javax.crypto.spec.SecretKeySpec(prk, "HmacSHA256"))
+        mac.update(info)
+        mac.update(0x01.toByte())
+        val t1 = mac.doFinal()
+        return t1.copyOf(len)
+    }
+
+    private fun b64u(bytes: ByteArray): String = android.util.Base64.encodeToString(bytes, android.util.Base64.URL_SAFE or android.util.Base64.NO_PADDING or android.util.Base64.NO_WRAP)
+    private fun b64uDec(s: String): ByteArray {
+        val fixed = s.replace('-', '+').replace('_', '/')
+        val pad = when (fixed.length % 4) { 2 -> "=="; 3 -> "="; else -> "" }
+        return android.util.Base64.decode(fixed + pad, android.util.Base64.DEFAULT)
+    }
+    private fun ByteArray.pad32(): ByteArray = if (size >= 32) copyOfRange(size - 32, size) else ByteArray(32 - size) + this
 }
