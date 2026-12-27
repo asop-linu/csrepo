@@ -304,7 +304,12 @@ class PusatFilm : MainAPI() {
                         targetUrl = "https:$targetUrl"
                     }
 
-                    if (targetUrl.contains("playhydrax.com") || targetUrl.contains("abyssplayer.com")) {
+                    val isAbyss = targetUrl.contains("playhydrax.com") ||
+                        targetUrl.contains("abyssplayer.com") ||
+                        targetUrl.contains("superplayer.my.id") ||
+                        targetUrl.contains("superplayer.") ||
+                        targetUrl.contains("hydrax")
+                    if (isAbyss) {
                         val ok = extractAbyss(targetUrl, embedUrl, subtitleCallback, callback)
                         if (ok) any = true
                         // Player berubah format: tetap coba extractor bawaan sebagai cadangan.
