@@ -48,10 +48,8 @@
 | :--- | :--- | :--- |
 | Anichin | [anichin.moe](https://anichin.moe) | ✅ Stable |
 | AnimeIndo | [anime-indo.lol](https://anime-indo.lol) | ✅ Stable |
-| Donghub | [donghive.vip](https://donghive.vip) | ✅ Stable |
 | Kuramanime | [v21.kuramanime.bet](https://v21.kuramanime.bet) | ✅ Stable |
 | Kuronime | [kuronime.sbs](https://kuronime.sbs) | ✅ Stable |
-| Nimegami | [nimegami.id](https://nimegami.id) | ✅ Stable |
 | Oploverz | [oploverz.mov](https://oploverz.mov) | ✅ Stable |
 | Otakudesu | [otakudesu.show](https://otakudesu.show) | ✅ Stable |
 | Sokuja | [x6.sokuja.uk](https://x6.sokuja.uk) | ✅ Stable |

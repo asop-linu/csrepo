@@ -1,6 +1,7 @@
 package com.indo
 
 import com.lagradost.cloudstream3.*
+import com.lagradost.nicehttp.JsonAsString
 import com.lagradost.cloudstream3.utils.AppUtils.tryParseJson
 import com.lagradost.cloudstream3.utils.ExtractorLink
 import com.lagradost.cloudstream3.utils.ExtractorLinkType
@@ -9,6 +10,7 @@ import com.lagradost.cloudstream3.utils.Qualities
 import com.lagradost.cloudstream3.utils.loadExtractor
 import com.lagradost.cloudstream3.utils.newExtractorLink
 import org.jsoup.nodes.Document
+import org.json.JSONObject
 import java.net.URLEncoder
 
 class Anichin : MainAPI() {
@@ -317,7 +319,7 @@ class Anichin : MainAPI() {
         try {
             val doc = app.get(url).text
             val opts = Regex("""data-options=["']([^"']+)["']""").find(doc)?.groupValues?.getOrNull(1) ?: return
-            val jsonStr = opts.replace("&quot;", "\"")
+            val jsonStr = org.jsoup.parser.Parser.unescapeEntities(opts, true)
             val root = tryParseJson<Map<String, Any?>>(jsonStr) ?: return
             val flashvars = root["flashvars"] as? Map<*, *> ?: return
             val metadataRaw = flashvars["metadata"]
@@ -348,9 +350,11 @@ class Anichin : MainAPI() {
 
     private suspend fun extractPlaymogo(url: String, callback: (ExtractorLink) -> Unit) {
         try {
+            // DoodStream-style mirror (playmogo, its clones like my3cloud).
+            val origin = Regex("""^https?://[^/]+""").find(url)?.value ?: "https://playmogo.com"
             val doc = app.get(url).text
             val passMd5 = Regex("/pass_md5/([^/]+)/([^/\\s\"')]+)").find(doc) ?: return
-            val videoBase = app.get("https://playmogo.com${passMd5.value}", referer = url).text.trim()
+            val videoBase = app.get("$origin${passMd5.value}", referer = url).text.trim()
             if (videoBase.isBlank() || !videoBase.startsWith("http")) return
             val token = passMd5.groupValues[2]
             val expiry = (System.currentTimeMillis() + 86400000).toString()
@@ -358,10 +362,79 @@ class Anichin : MainAPI() {
             if (!videoUrl.startsWith("http")) return
             callback.invoke(
                 newExtractorLink("DoodStream", "DoodStream", videoUrl) {
-                    this.referer = "https://playmogo.com"
-                    this.headers = mapOf("Referer" to "https://playmogo.com")
+                    this.referer = "$origin/"
+                    this.headers = mapOf("Referer" to "$origin/")
                 }
             )
+        } catch (_: Exception) { }
+    }
+
+    private val abyssDatas = Regex("""datas\s*=\s*["']([A-Za-z0-9+/=_\-]+)["']""")
+
+    private suspend fun extractAbyss(url: String, callback: (ExtractorLink) -> Unit) {
+        try {
+            val html = app.get(url, referer = "$mainUrl/").text
+            val enc = abyssDatas.find(html)?.groupValues?.getOrNull(1) ?: return
+            val payload = JsonAsString(JSONObject().put("text", enc).toString())
+            var sources: org.json.JSONArray? = null
+            for (attempt in 1..2) {
+                try {
+                    val text = app.post(
+                        "https://enc-dec.app/api/dec-abyss",
+                        headers = mapOf(
+                            "Content-Type" to "application/json",
+                            "Accept" to "application/json",
+                            "Origin" to "https://abyssplayer.com",
+                            "Referer" to "https://abyssplayer.com/"
+                        ),
+                        json = payload
+                    ).text
+                    val arr = JSONObject(text).optJSONObject("result")?.optJSONArray("sources")
+                    if (arr != null && arr.length() > 0) {
+                        sources = arr
+                        break
+                    }
+                } catch (_: Exception) { }
+            }
+            val list = sources ?: return
+            for (i in 0 until list.length()) {
+                val item = list.optJSONObject(i) ?: continue
+                val mediaUrl = item.optString("url").trim()
+                if (!mediaUrl.startsWith("http")) continue
+                val type = item.optString("type")
+                val q = when {
+                    type.contains("1080") -> Qualities.P1080.value
+                    type.contains("720") -> Qualities.P720.value
+                    type.contains("480") -> Qualities.P480.value
+                    type.contains("360") -> Qualities.P360.value
+                    else -> Qualities.Unknown.value
+                }
+                callback(newExtractorLink("Abyss", "Abyss ${type.ifBlank { "" }}".trim(), mediaUrl, type = ExtractorLinkType.VIDEO) {
+                    this.quality = q
+                    this.referer = "https://abyssplayer.com/"
+                    this.headers = mapOf("Referer" to "https://abyssplayer.com/")
+                })
+            }
+        } catch (_: Exception) { }
+    }
+
+    private suspend fun extractRubyvid(url: String, callback: (ExtractorLink) -> Unit) {
+        try {
+            val html = app.get(url, referer = "$mainUrl/").text
+            val m3u8 = Regex("""https?://[^\s"'<>\\]+\.m3u8[^\s"'<>\\]*""", RegexOption.IGNORE_CASE)
+                .find(html)?.value ?: return
+            val links = M3u8Helper.generateM3u8(
+                "Rubyvid", m3u8,
+                referer = url,
+                headers = mapOf("Referer" to url)
+            )
+            if (links.isNotEmpty()) {
+                links.forEach { callback(it) }
+            } else {
+                callback(newExtractorLink("Rubyvid", "Rubyvid", m3u8, type = ExtractorLinkType.M3U8) {
+                    this.referer = url
+                })
+            }
         } catch (_: Exception) { }
     }
 
@@ -383,7 +456,13 @@ class Anichin : MainAPI() {
             fullUrl.contains("rumble.com") -> {
                 extractRumble(fullUrl, callback)
             }
-            fullUrl.contains("playmogo.com") || fullUrl.contains("dood") -> {
+            fullUrl.contains("abyssplayer") -> {
+                extractAbyss(fullUrl, callback)
+            }
+            fullUrl.contains("rubyvid") || fullUrl.contains("streamruby") -> {
+                extractRubyvid(fullUrl, callback)
+            }
+            fullUrl.contains("playmogo.com") || fullUrl.contains("dood") || fullUrl.contains("my3cloud") -> {
                 extractPlaymogo(fullUrl, callback)
             }
             else -> {
@@ -424,6 +503,16 @@ class Anichin : MainAPI() {
                     extractUrl(iframeSrc, data, subtitleCallback, callback)
                 }
             } catch (_: Exception) { }
+        }
+
+        // Fallback: gather any iframe inside content areas
+        val fallbacks = doc.select(".eplister iframe[src], .episodelist iframe[src], .detail-content iframe[src], .episode-iframe iframe[src]")
+        fallbacks.forEach { iframe ->
+            val src = iframe.attr("src").trim().ifBlank { return@forEach }
+            if (!src.isBlank() && !src.contains("googletagmanager") && !src.contains("facebook") &&
+                !src.contains("youtube.com/embed") && !src.contains("youtu.be")) {
+                extractUrl(src, data, subtitleCallback, callback)
+            }
         }
 
         return true

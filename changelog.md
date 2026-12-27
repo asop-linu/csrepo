@@ -2,6 +2,24 @@
 
 Semua perubahan pada repositori ini tercatat berdasarkan Conventional Commits.
 
+## 2026-12-27 - fix player/detail resolution (ArrowTV, MovieBox, Sflix, Kuronime, Otakudesu, Oploverz, Anichin) + remove Donghub/Nimegami
+
+### Fixed
+
+- **ArrowTV** - per-source headers: flikhub/indostream pakai referer `player.cinezo.live`; source `proxy.yenime.net`/file/other pakai referer netral (`$mainUrl/`, UA-only). Fix `bad io http status(2004)`. Version 6->7.
+- **MovieBox** - `load()` resolve subject dari cache ranking-list metadata + scan ranking IDs (sampai 3 halaman) + fallback `subject/search` by slug detailPath; series (type 1/3) jadi `TvSeriesLoadResponse` dengan episode list dari `maxEp`; `loadLinks()` pakai `subject/play/v2` signing (ECDH P-256 session, HKDF sign key, HMAC `wefeed-play-sign-v1`, header `X-Play-*`, `X-Play-Fingerprint`, `X-Client-Token`), session cache sampai `expires_at`; `mainUrl` -> `officialmoviebox.com`. Version 5->6.
+- **Sflix** - port aoneroom sama seperti MovieBox (cache subject, ranking scan + search fallback, series episode list, play/v2 signed); hapus `USER_AGENT` undefined. Version 2->3.
+- **Kuronime** - selector episode update ke DOM saat ini: `li[data-episode] a[href]`, fallback `a[href*=-episode-]` (selector `nonton-`/`bixbox` lama dihapus). Version 5->6.
+- **Otakudesu** - emit direct-media `.mp4/.m3u8/.mpd` hanya jika content-type bukan HTML (HEAD, fallback GET header probe); cegah landing page HTML (desustream->letsupload) ter-emit sebagai video (ExoPlayer 3003). Version 2->3.
+- **Oploverz** - `loadLinks` ambil `streamUrl` dari API episode; jika kosong, scrape halaman episode SvelteKit (`/series/<slug>/episode/<n>`) untuk inline `streamUrl:[...]`; tambah handler Filedon (baca `data-page` props signed R2 URL / `hls_url`, emit direct/HLS). Handler abyssplayer + loadExtractor tetap. Version 6->7.
+- **Anichin** - `loadLinks` kumpulkan iframe dari area konten + opsi mirror (decode base64 iframe) + fallback `loadExtractor`; unescape HTML entity `data-options` ok.ru; tambah handler abyssplayer (decrypt via `enc-dec.app/api/dec-abyss`), rubyvid/streamruby (m3u8 dari halaman), dood-like (playmogo/my3cloud, origin-aware); hapus `return true` konstan. Version 5->6.
+
+### Removed
+
+- **Donghub, Nimegami** - dihapus dari source (`modules.txt`, `README.md`, direktori modul). Artefak `.cs3` di branch `builds` dikelola CI.
+
+Semua perubahan pada repositori ini tercatat berdasarkan Conventional Commits.
+
 ## 2026-12-25 - perbaikan playback aoneroom (MovieBox, Sflix) + PixelDrain (Otakudesu, Kuramanime)
 
 ### Fixed

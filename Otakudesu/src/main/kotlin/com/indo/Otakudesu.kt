@@ -139,6 +139,29 @@ class Otakudesu : MainAPI() {
         } catch (e: Exception) { null }
     }
 
+    // Beberapa host (mis. letsupload.io/<file>.mp4) punya ekstensi .mp4 tapi
+    // halamannya HTML landing page, bukan file media → ExoPlayer 3003.
+    // Cek Content-Type (HEAD, fallback GET tanpa membaca body) sebelum emit.
+    private suspend fun isHtmlLandingPage(url: String): Boolean {
+        val uaStr = ua["User-Agent"].orEmpty()
+        return try {
+            val client = app.baseClient
+            fun probe(method: String): String? {
+                val builder = okhttp3.Request.Builder().url(url).header("User-Agent", uaStr)
+                if (method == "HEAD") builder.head() else builder.get()
+                val resp = client.newCall(builder.build()).execute()
+                resp.use { r ->
+                    if (!r.isSuccessful && r.code != 206) return null
+                    return r.header("Content-Type")?.lowercase()
+                }
+            }
+            val ct = probe("HEAD") ?: probe("GET")
+            !ct.isNullOrBlank() && (ct.contains("text/html") || ct.contains("application/xhtml"))
+        } catch (_: Exception) {
+            false
+        }
+    }
+
     override suspend fun loadLinks(data: String, isCasting: Boolean, subtitleCallback: (SubtitleFile) -> Unit, callback: (ExtractorLink) -> Unit): Boolean {
         val document = app.get(data, headers = ua).document
 
@@ -166,9 +189,10 @@ class Otakudesu : MainAPI() {
 
                 // Hanya bypass extractor kalau memang link media langsung.
                 // Pixeldrain/KrakenFiles biasanya butuh extractor (halaman, bukan file stream langsung).
-                val isDirectMedia =
+                val isDirectCandidate =
                     Regex("\\.(mp4|mkv|webm|m3u8)(\\?|$)", RegexOption.IGNORE_CASE).containsMatchIn(fixedUrl) ||
                     lowerUrl.contains("pixeldrain.com/api/file/")
+                val isDirectMedia = isDirectCandidate && !isHtmlLandingPage(fixedUrl)
 
                 if (isDirectMedia) {
                     callback(newExtractorLink(name, serverName, fixedUrl) {

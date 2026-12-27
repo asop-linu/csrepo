@@ -193,7 +193,7 @@ class ArrowTV : MainAPI() {
 
         val emitted = mutableSetOf<String>()
 
-        suspend fun emit(srcKey: String, srcLabel: String?, url: String?, type: String?, quality: Int) {
+        suspend fun emit(srcKey: String, srcLabel: String?, url: String?, type: String?, quality: Int, referer: String = "$PLAYER_URL/", headers: Map<String, String> = streamHeaders) {
             if (url.isNullOrBlank() || !emitted.add(url)) return
             val linkType = when {
                 type.equals("dash", true) || url.contains(".mpd", true) -> ExtractorLinkType.DASH
@@ -210,8 +210,8 @@ class ArrowTV : MainAPI() {
                     url,
                     type = linkType
                 ) {
-                    this.referer = "$PLAYER_URL/"
-                    this.headers = streamHeaders
+                    this.referer = referer
+                    this.headers = headers
                     if (q > 0) this.quality = q
                 }
             )
@@ -269,7 +269,15 @@ class ArrowTV : MainAPI() {
             if (src != null) {
                 val srcUrl = src.optString("url")
                 if (srcUrl.isNotBlank()) {
-                    emit(src.optString("source"), src.optString("label"), srcUrl, src.optString("type"), 0)
+                    // yenime proxy (proxy.yenime.net/file?url=...) does not require player
+                    // referer and may reject it; use neutral UA-only headers.
+                    val isYenimeFile = srcUrl.contains("proxy.yenime.net") || src.optString("type") == "file"
+                    if (isYenimeFile) {
+                        emit(src.optString("source"), src.optString("label"), srcUrl, src.optString("type"), 0,
+                            referer = "$mainUrl/", headers = mapOf("User-Agent" to USER_AGENT))
+                    } else {
+                        emit(src.optString("source"), src.optString("label"), srcUrl, src.optString("type"), 0)
+                    }
                     found = true
                 }
             }

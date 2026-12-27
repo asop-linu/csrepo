@@ -111,11 +111,22 @@ class Sflix : MainAPI() {
         else -> null
     }
 
+    private val subjectCache = mutableMapOf<String, Map<String, Any?>>()
+
+    private fun cacheSubjects(items: List<Map<String, Any?>>) {
+        items.forEach { s ->
+            val path = s["detailPath"]?.toString()?.takeIf { it.isNotBlank() } ?: return@forEach
+            subjectCache[path] = s
+        }
+    }
+
     private fun toSubjectList(raw: String): List<Map<String, Any?>> {
         val root = tryParseJson<Map<String, Any?>>(raw) ?: return emptyList()
         val data = root["data"] as? Map<*, *> ?: return emptyList()
         val list = data["subjectList"] as? List<*> ?: return emptyList()
-        return list.mapNotNull { it as? Map<String, Any?> }
+        val items = list.mapNotNull { it as? Map<String, Any?> }
+        cacheSubjects(items)
+        return items
     }
 
     private fun toSearchResponseFromSubject(s: Map<String, Any?>): SearchResponse? {
@@ -186,9 +197,11 @@ class Sflix : MainAPI() {
             val hasMore = pager?.get("hasMore") as? Boolean ?: false
             val items = data["items"] as? List<*> ?: emptyList<Any>()
             if (items.isEmpty()) return newSearchResponseList(emptyList(), false)
+            val subjectItems = items.mapNotNull { it as? Map<String, Any?> }
+            cacheSubjects(subjectItems)
 
             return newSearchResponseList(
-                items.mapNotNull { it as? Map<String, Any?> }
+                subjectItems
                     .distinctBy { it["detailPath"]?.toString() }
                     .filter { it["detailPath"]?.toString()?.isNotBlank() == true }
                     .mapNotNull { toSearchResponseFromSubject(it) },
@@ -213,15 +226,44 @@ class Sflix : MainAPI() {
     // /detail diblokir untuk non-browser (403); ambil metadata subject dari ranking-list
     // yang sudah mengandung detailPath + field lengkap.
     private suspend fun findSubjectByDetailPath(detailPath: String): Map<String, Any?>? {
-        val rankingIds = listOf(HORROR_RANKING_ID, "8821254238245470240", "4019055174353407000", "4380734070238626200", "8617025562613270856", "6528093688173053896")
+        subjectCache[detailPath]?.let { return it }
+
+        val rankingIds = mainPage.map { it.data }.filterNot { it.startsWith("genre-") }.distinct()
         for (id in rankingIds) {
-            for (page in 1..2) {
+            for (page in 1..3) {
                 val raw = apiGetWithToken("/wefeed-h5api-bff/ranking-list/content?id=$id&page=$page&perPage=100")
                 val subject = toSubjectList(raw).firstOrNull { it["detailPath"]?.toString() == detailPath }
                 if (subject != null) return subject
             }
         }
-        return null
+
+        // Fallback: cari via search (slug -> kata kunci), lalu cocokkan detailPath persis.
+        val keyword = detailPath.substringBeforeLast("-").replace("-", " ").trim()
+        if (keyword.isNotBlank()) {
+            val token = getBearerToken()
+            if (token.isNotBlank()) {
+                val headers = baseHeaders + mapOf(
+                    "Content-Type" to "application/json",
+                    "Authorization" to "Bearer $token",
+                    "X-Request-Lang" to "en"
+                )
+                for (page in 1..3) {
+                    val body = """{"keyword":"$keyword","page":$page,"perPage":28,"subjectType":0}"""
+                    val raw = runCatching {
+                        app.post("$apiBase/wefeed-h5api-bff/subject/search", json = JsonAsString(body), headers = headers, referer = "$mainUrl/").text
+                    }.getOrNull() ?: break
+                    val root = tryParseJson<Map<String, Any?>>(raw)
+                    val data = root?.get("data") as? Map<*, *> ?: break
+                    val items = (data["items"] as? List<*>)?.mapNotNull { it as? Map<String, Any?> }.orEmpty()
+                    cacheSubjects(items)
+                    val hit = items.firstOrNull { it["detailPath"]?.toString() == detailPath }
+                    if (hit != null) return hit
+                    val hasMore = (data["pager"] as? Map<*, *>)?.get("hasMore") as? Boolean ?: false
+                    if (!hasMore || items.isEmpty()) break
+                }
+            }
+        }
+        return subjectCache[detailPath]
     }
 
     override suspend fun load(url: String): LoadResponse {
@@ -230,13 +272,51 @@ class Sflix : MainAPI() {
 
         val title = subject["title"]?.toString() ?: throw ErrorLoadingException("Title not found")
         val subjectId = subject["subjectId"]?.toString().orEmpty()
+        val tvType = toTvType(toInt(subject["subjectType"]))
         val imdbRating = subject["imdbRatingValue"]?.toString()?.toDoubleOrNull()
         val plot = subject["description"]?.toString()
         val poster = (subject["cover"] as? Map<*, *>)?.get("url")?.toString()
         val tags = subject["genre"]?.toString()?.split(",")?.map { it.trim() }?.filter { it.isNotBlank() }.orEmpty()
         val year = subject["releaseDate"]?.toString()?.take(4)?.toIntOrNull()
 
-        return newMovieLoadResponse(title, url, TvType.Movie, "$mainUrl/detail/$detailPath?id=$subjectId&type=/movie/detail&detailSe=1&detailEp=1&lang=en") {
+        val seasonInfo = subject["season"] as? Map<*, *>
+        val maxEp = toInt(seasonInfo?.get("maxEp")) ?: 0
+        val se = toInt(seasonInfo?.get("se"))?.takeIf { it > 0 } ?: 1
+        val isSeries = tvType == TvType.TvSeries || tvType == TvType.Anime
+
+        if (isSeries && maxEp > 1) {
+            val episodes = (1..maxEp).map { ep ->
+                newEpisode("$mainUrl/detail/$detailPath?id=$subjectId&type=/movie/detail&detailSe=$se&detailEp=$ep&lang=en") {
+                    this.season = se
+                    this.episode = ep
+                    this.name = "Episode $ep"
+                }
+            }
+            return newTvSeriesLoadResponse(title, url, tvType, episodes) {
+                this.posterUrl = poster
+                this.plot = plot
+                this.tags = tags
+                this.year = year
+                this.score = Score.from10(imdbRating)
+            }
+        }
+
+        val playUrl = "$mainUrl/detail/$detailPath?id=$subjectId&type=/movie/detail&detailSe=$se&detailEp=1&lang=en"
+        if (isSeries) {
+            return newTvSeriesLoadResponse(title, url, tvType, listOf(newEpisode(playUrl) {
+                this.season = se
+                this.episode = 1
+                this.name = "Episode 1"
+            })) {
+                this.posterUrl = poster
+                this.plot = plot
+                this.tags = tags
+                this.year = year
+                this.score = Score.from10(imdbRating)
+            }
+        }
+
+        return newMovieLoadResponse(title, url, tvType, playUrl) {
             this.posterUrl = poster
             this.plot = plot
             this.tags = tags

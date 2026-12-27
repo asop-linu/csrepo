@@ -185,18 +185,17 @@ class Kuronime : MainAPI() {
             .map { it.text().trim() }
             .filter { it.isNotBlank() }
 
-        // Episodes: li elements containing a[href] with /nonton-...-episode-N/ URLs
-        val episodes = document.select("div.bixbox ul li").mapNotNull { li ->
-            val a = li.selectFirst("a[href*=nonton-]") ?: return@mapNotNull null
+        // Episodes: current DOM uses <ol><li data-episode="N"><a href="/<slug>-episode-N-subtitle-indonesia">.
+        // Accept both the structured list and the legacy/JSON-slug anchors.
+        val episodes = document.select("li[data-episode] a[href], a[href*=-episode-]").mapNotNull { a ->
             val href = a.attr("href").ifBlank { null } ?: return@mapNotNull null
-            val epText = a.text().trim().ifBlank { null } ?: return@mapNotNull null
-            val epNum = Regex("(\\d+)").find(
-                epText.replace(Regex("Episode\\s*", RegexOption.IGNORE_CASE), "")
-            )?.groupValues?.getOrNull(1)?.toIntOrNull()
+            val epText = a.text().trim()
+            val epNum = a.closest("li[data-episode]")?.attr("data-episode")?.toIntOrNull()
                 ?: Regex("episode-(\\d+)", RegexOption.IGNORE_CASE).find(href)
                     ?.groupValues?.getOrNull(1)?.toIntOrNull()
+                ?: Regex("(\\d+)").find(epText)?.groupValues?.getOrNull(1)?.toIntOrNull()
             newEpisode(fixUrl(href)) {
-                this.name = "Episode ${epNum ?: epText}"
+                this.name = epNum?.let { "Episode $it" } ?: epText.ifBlank { "Episode" }
                 this.episode = epNum
             }
         }.distinctBy { it.data }.sortedBy { it.episode }

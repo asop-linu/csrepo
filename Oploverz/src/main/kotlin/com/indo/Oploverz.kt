@@ -414,7 +414,12 @@ class Oploverz : MainAPI() {
     ): Boolean {
         ensureResolved()
         val episode = resolveEpisode(data) ?: return false
-        val streams = episode.optJSONArray("streamUrl") ?: return false
+        // API /api/episodes/<id> tidak lagi menyertakan streamUrl; data stream ada di
+        // halaman SvelteKit /series/<slug>/episode/<n> (devalue inline props).
+        var streams = episode.optJSONArray("streamUrl")
+        if (streams == null || streams.length() == 0) {
+            streams = streamsFromEpisodePage(episode)
+        }
         if (streams.length() == 0) return false
 
         var found = false
@@ -429,6 +434,9 @@ class Oploverz : MainAPI() {
                 url.contains("abyssplayer", ignoreCase = true) ->
                     extractAbyss(url, source, emittedQualities, subtitleCallback, callback)
 
+                url.contains("filedon.co", ignoreCase = true) ->
+                    extractFiledon(url, callback)
+
                 else -> {
                     try {
                         loadExtractor(url, "$mainUrl/", subtitleCallback, callback)
@@ -440,6 +448,87 @@ class Oploverz : MainAPI() {
             if (ok) found = true
         }
         return found
+    }
+
+    // Ambil streamUrl dari data inline halaman episode (format devalue SvelteKit):
+    // streamUrl:[{source:"HD",url:"https://filedon.co/embed/..."}]
+    private suspend fun streamsFromEpisodePage(episode: JSONObject): JSONArray {
+        val result = JSONArray()
+        val number = episode.optString("episodeNumber").ifBlank { return result }
+        val slug = episode.optJSONObject("series")?.optString("slug").orEmpty().ifBlank { return result }
+        val html = try {
+            app.get("$mainUrl/series/$slug/episode/$number", headers = headers).text
+        } catch (_: Exception) {
+            return result
+        }
+        val arrText = Regex("""streamUrl\s*:\s*(\[[^\]]*\])""").find(html)?.groupValues?.getOrNull(1)
+            ?: return result
+        Regex("""\{[^{}]*?source\s*:\s*"([^"]*)"[^{}]*?url\s*:\s*"([^"]+)"[^{}]*?\}""")
+            .findAll(arrText).forEach { m ->
+                result.put(JSONObject().apply {
+                    put("source", m.groupValues[1])
+                    put("url", m.groupValues[2])
+                })
+            }
+        if (result.length() == 0) {
+            Regex("""https?://[^"\s,}\]]+""").findAll(arrText).forEach { m ->
+                result.put(JSONObject().apply {
+                    put("source", "HD")
+                    put("url", m.value)
+                })
+            }
+        }
+        return result
+    }
+
+    // Filedon embed: props inline (data-page) memuat signed URL langsung (R2) atau hls_url.
+    private suspend fun extractFiledon(
+        embedUrl: String,
+        callback: (ExtractorLink) -> Unit
+    ): Boolean {
+        val html = try {
+            app.get(embedUrl, headers = headers, referer = "$mainUrl/").text
+        } catch (_: Exception) {
+            return false
+        }
+
+        var mediaUrl: String? = null
+        val dataPage = Regex("""data-page="([^"]+)"""").find(html)?.groupValues?.getOrNull(1)
+        if (!dataPage.isNullOrBlank()) {
+            val decoded = org.jsoup.parser.Parser.unescapeEntities(dataPage, true)
+            val root = AppUtils.tryParseJson<Map<String, Any?>>(decoded)
+            val props = root?.get("props") as? Map<*, *>
+            val media = props?.get("media") as? Map<*, *>
+            val hls = media?.get("hls_url")?.toString()?.ifBlank { null }
+            val direct = props?.get("url")?.toString()?.ifBlank { null }
+            mediaUrl = hls ?: direct
+        }
+        if (mediaUrl.isNullOrBlank()) {
+            mediaUrl = Regex("""https?://[^"'\s<>\\]+\.(?:mp4|mkv|m3u8)[^"'\s<>\\]*""", RegexOption.IGNORE_CASE)
+                .find(html)?.value
+        }
+        val url = mediaUrl?.takeIf { it.startsWith("http") } ?: return false
+
+        val isHls = url.contains(".m3u8", ignoreCase = true)
+        if (isHls) {
+            val links = M3u8Helper.generateM3u8(
+                "Filedon", url,
+                referer = "https://filedon.co/",
+                headers = mapOf("Referer" to "https://filedon.co/")
+            )
+            if (links.isNotEmpty()) {
+                links.forEach { callback(it) }
+                return true
+            }
+        }
+        callback(newExtractorLink(
+            "Filedon", "Filedon", url,
+            type = if (isHls) ExtractorLinkType.M3U8 else ExtractorLinkType.VIDEO
+        ) {
+            this.referer = "https://filedon.co/"
+            this.headers = mapOf("Referer" to "https://filedon.co/")
+        })
+        return true
     }
 
     private val abyssDatas = Regex("""datas\s*=\s*["']([A-Za-z0-9+/=_\-]+)["']""")
