@@ -9,7 +9,7 @@ import com.lagradost.cloudstream3.utils.newExtractorLink
 import org.jsoup.nodes.Document
 
 class Kuramanime : MainAPI() {
-    override var mainUrl = "https://v20.kuramanime.ing"
+    override var mainUrl = "https://v21.kuramanime.bet"
     override var name = "Kuramanime"
     override val hasMainPage = true
     override var lang = "id"

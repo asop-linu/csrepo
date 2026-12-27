@@ -337,6 +337,97 @@ open class MuviproBase : MainAPI() {
         return found
     }
 
+
+
+    private suspend fun extractVoe(
+        embedUrl: String,
+        pageUrl: String,
+        subtitleCallback: (SubtitleFile) -> Unit,
+        callback: (ExtractorLink) -> Unit
+    ): Boolean {
+        // voe.sx sering redirect JS ke domain rotating (brittanytotalunder.com dll).
+        // Ikuti redirect JS, lalu coba loadExtractor pada URL final.
+        var target = embedUrl
+        try {
+            val html = app.get(embedUrl, headers = headers(pageUrl)).text
+            val redir = Regex("""window\.location\.href\s*=\s*['"]([^'"]+)['"]""")
+                .find(html)?.groupValues?.getOrNull(1)
+            if (!redir.isNullOrBlank()) target = if (redir.startsWith("http")) redir else fixUrl(redir)
+        } catch (_: Exception) { }
+
+        var found = try { loadExtractor(target, pageUrl, subtitleCallback, callback) } catch (_: Exception) { false }
+        if (!found && target != embedUrl) {
+            found = try { loadExtractor(embedUrl, pageUrl, subtitleCallback, callback) } catch (_: Exception) { false }
+        }
+        // Fallback: cari media langsung dari halaman final.
+        if (!found) {
+            found = extractGeneric(target, pageUrl, subtitleCallback, callback)
+        }
+        return found
+    }
+    private suspend fun extractStreamAsia(
+        embedUrl: String,
+        pageUrl: String,
+        callback: (ExtractorLink) -> Unit
+    ): Boolean {
+        val html = try {
+            app.get(embedUrl, headers = headers(pageUrl)).text
+        } catch (_: Exception) {
+            return false
+        }
+        val iframeSrc = Regex("""<iframe[^>]+src=["']([^"']+)["']""", RegexOption.IGNORE_CASE)
+            .find(html)?.groupValues?.getOrNull(1) ?: return false
+        val full = if (iframeSrc.startsWith("http")) iframeSrc else "https://streamasia.live$iframeSrc"
+        val uri = try { java.net.URI(full) } catch (_: Exception) { return false }
+        val qs = uri.rawQuery.orEmpty()
+        fun q(name: String): String? = Regex("""(?:^|&)${Regex.escape(name)}=([^&]*)""")
+            .find(qs)?.groupValues?.getOrNull(1)?.let { java.net.URLDecoder.decode(it, "UTF-8") }
+        val qvRaw = q("qv")
+        var found = false
+        val emitted = mutableSetOf<String>()
+        suspend fun emit(label: String, path: String) {
+            val url = when {
+                path.startsWith("http") -> path
+                path.startsWith("/") -> "https://streamasia.live$path"
+                else -> return
+            }
+            if (!emitted.add(url)) return
+            val quality = when {
+                label.contains("1080") -> Qualities.P1080.value
+                label.contains("720") -> Qualities.P720.value
+                label.contains("480") -> Qualities.P480.value
+                label.contains("360") -> Qualities.P360.value
+                else -> Qualities.Unknown.value
+            }
+            callback(newExtractorLink(
+                "StreamAsia",
+                "StreamAsia $label",
+                url,
+                type = ExtractorLinkType.M3U8
+            ) {
+                this.referer = "https://streamasia.live/"
+                this.quality = quality
+                this.headers = mapOf("Referer" to "https://streamasia.live/")
+            })
+            found = true
+        }
+        if (!qvRaw.isNullOrBlank()) {
+            try {
+                val obj = JSONObject(qvRaw)
+                val keys = obj.keys()
+                while (keys.hasNext()) {
+                    val k = keys.next()
+                    val v = obj.optString(k).orEmpty()
+                    if (v.isNotBlank()) emit(k, v)
+                }
+            } catch (_: Exception) { }
+        }
+        if (!found) {
+            val src = q("src")
+            if (!src.isNullOrBlank()) emit(q("q").orEmpty().ifBlank { "Auto" }, src)
+        }
+        return found
+    }
     override suspend fun loadLinks(
         data: String,
         isCasting: Boolean,
@@ -406,6 +497,8 @@ open class MuviproBase : MainAPI() {
         for (embed in embeds) {
             val ok = try {
                 when {
+                    embed.contains("streamasia") -> extractStreamAsia(embed, data, callback)
+                    embed.contains("voe.sx") || embed.contains("voe.") -> extractVoe(embed, data, subtitleCallback, callback)
                     embed.contains("abyssplayer") || embed.contains("playhydrax") ||
                         embed.contains("abysscdn") -> extractAbyss(embed, data, callback)
                     embed.contains("hgcloud") || embed.contains("audinifer") ||

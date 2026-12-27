@@ -13,6 +13,9 @@ Semua perubahan pada repositori ini tercatat berdasarkan Conventional Commits.
 - **Otakudesu** - emit direct-media `.mp4/.m3u8/.mpd` hanya jika content-type bukan HTML (HEAD, fallback GET header probe); cegah landing page HTML (desustream->letsupload) ter-emit sebagai video (ExoPlayer 3003). Version 2->3.
 - **Oploverz** - `loadLinks` ambil `streamUrl` dari API episode; jika kosong, scrape halaman episode SvelteKit (`/series/<slug>/episode/<n>`) untuk inline `streamUrl:[...]`; tambah handler Filedon (baca `data-page` props signed R2 URL / `hls_url`, emit direct/HLS). Handler abyssplayer + loadExtractor tetap. Version 6->7.
 - **Anichin** - `loadLinks` kumpulkan iframe dari area konten + opsi mirror (decode base64 iframe) + fallback `loadExtractor`; unescape HTML entity `data-options` ok.ru; tambah handler abyssplayer (decrypt via `enc-dec.app/api/dec-abyss`), rubyvid/streamruby (m3u8 dari halaman), dood-like (playmogo/my3cloud, origin-aware); hapus `return true` konstan. Version 5->6.
+- **KlikXXI/WGFilm21/Sarangfilm** - tambah handler `streamasia.live` (parse iframe wrapper -> `qv/src` m3u8, referer header) dan resolver redirect JS `voe.sx` sebelum `loadExtractor`; update domain WGFilm21 -> `alternatif2.wgfilm21.net`, Sarangfilm -> `sarangfilm.baby`. Version KlikXXI 3->4, WGFilm21 3->4, Sarangfilm 3->4.
+- **PusatFilm** - update `mainUrl` -> `https://new3.pusatfilm21info.com` (domain rotate). Version 3->4.
+- **Kuramanime** - update `mainUrl` -> `https://v21.kuramanime.bet` (domain rotate). Version 8->9.
 
 ### Removed
 
