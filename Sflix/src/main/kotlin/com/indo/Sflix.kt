@@ -121,7 +121,10 @@ class Sflix : MainAPI() {
     private fun toSubjectList(raw: String): List<Map<String, Any?>> {
         val root = tryParseJson<Map<String, Any?>>(raw) ?: return emptyList()
         val data = root["data"] as? Map<*, *> ?: return emptyList()
-        val list = data["subjectList"] as? List<*> ?: return emptyList()
+        val list = (data["subjectList"] as? List<*>)
+            ?: (data["items"] as? List<*>)
+            ?: (data["list"] as? List<*>)
+            ?: return emptyList()
         val items = list.mapNotNull { it as? Map<String, Any?> }
         cacheSubjects(items)
         return items
@@ -216,12 +219,6 @@ class Sflix : MainAPI() {
     }
 
     override suspend fun search(query: String): List<SearchResponse> {
-        // 1-arg version tetap tersedia (kontrak MainAPI), delegasikan ke halaman 1
-        val result = search(query, 1)
-        return result?.items?.mapNotNull { it as? Map<String, Any?> }?.mapNotNull { toSearchResponseFromSubject(it) } ?: emptyList()
-    }
-
-    override suspend fun search(query: String, page: Int): SearchResponseList? {
         val token = getBearerToken()
         if (token.isNotBlank()) {
             val headers = baseHeaders + mapOf(
@@ -229,38 +226,38 @@ class Sflix : MainAPI() {
                 "Authorization" to "Bearer $token",
                 "X-Request-Lang" to "en"
             )
-            val body = """{"keyword":"$query","page":$page,"perPage":28,"subjectType":0}"""
-            val raw = app.post("$apiBase/wefeed-h5api-bff/subject/search", json = JsonAsString(body), headers = headers, referer = "$mainUrl/").text ?: ""
-            val root = tryParseJson<Map<String, Any?>>(raw)
-            val data = root?.get("data") as? Map<*, *> ?: return newSearchResponseList(emptyList(), false)
-            val pager = data["pager"] as? Map<*, *>
-            val hasMore = pager?.get("hasMore") as? Boolean ?: false
-            val items = data["items"] as? List<*> ?: emptyList<Any>()
-            if (items.isEmpty()) return newSearchResponseList(emptyList(), false)
-            val subjectItems = items.mapNotNull { it as? Map<String, Any?> }
-            cacheSubjects(subjectItems)
+            val allItems = mutableListOf<Map<String, Any?>>()
+            var page = 1
+            val maxPages = 10
+            var hasMore = true
 
-            return newSearchResponseList(
-                subjectItems
+            while (page <= maxPages && hasMore) {
+                val body = """{"keyword":"$query","page":$page,"perPage":28,"subjectType":0}"""
+                val raw = app.post("$apiBase/wefeed-h5api-bff/subject/search", json = JsonAsString(body), headers = headers, referer = "$mainUrl/").text ?: ""
+                val root = tryParseJson<Map<String, Any?>>(raw)
+                val data = root?.get("data") as? Map<*, *> ?: break
+                val pager = data["pager"] as? Map<*, *>
+                hasMore = pager?.get("hasMore") as? Boolean ?: false
+                val items = data["items"] as? List<*> ?: emptyList<Any>()
+                if (items.isEmpty()) break
+                allItems.addAll(items.mapNotNull { it as? Map<String, Any?> })
+                page++
+            }
+
+            if (allItems.isNotEmpty()) {
+                return allItems
                     .distinctBy { it["detailPath"]?.toString() }
                     .filter { it["detailPath"]?.toString()?.isNotBlank() == true }
-                    .mapNotNull { toSearchResponseFromSubject(it) },
-                hasMore
-            )
+                    .mapNotNull { toSearchResponseFromSubject(it) }
+            }
         }
 
-        // Tanpa token: fallback ke filter ranking lokal (single page, tidak ada "load more")
-        val pools = mainPage.flatMap { (_, id) ->
-            val r = apiGetWithToken("/wefeed-h5api-bff/ranking-list/content?id=$id&page=1&perPage=20")
-            toSubjectList(r)
-        }
-
-        val local = pools
+        // Tanpa token: fallback ke home feed lalu filter lokal.
+        val pools = subjectsFromHome()
+        return pools
             .distinctBy { it["detailPath"]?.toString() }
             .filter { (it["title"]?.toString() ?: "").contains(query, ignoreCase = true) }
             .mapNotNull { toSearchResponseFromSubject(it) }
-
-        return newSearchResponseList(local, false)
     }
 
     // /detail diblokir untuk non-browser (403); ambil metadata subject dari ranking-list
@@ -283,12 +280,10 @@ class Sflix : MainAPI() {
                 val raw = runCatching {
                     apiGetWithToken("/wefeed-h5api-bff/ranking-list/content?id=$id&page=$page&perPage=20")
                 }.getOrNull() ?: break
-                val root = tryParseJson<Map<String, Any?>>(raw)
-                val data = root?.get("data") as? Map<*, *> ?: break
-                val items = (data["items"] as? List<*>)?.mapNotNull { it as? Map<String, Any?> }.orEmpty()
-                cacheSubjects(items)
+                val items = toSubjectList(raw)
                 val hit = items.firstOrNull { it["detailPath"]?.toString() == detailPath }
                 if (hit != null) return hit
+                if (items.isEmpty()) break
             }
         }
 

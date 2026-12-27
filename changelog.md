@@ -1,3 +1,8 @@
+## Sflix
+- Fix search rusak (override 1-arg mengembalikan kosong) + fallback search pakai home feed.
+- Fix parse ranking-list (`subjectList/items/list`) agar fallback main/detail tidak kosong.
+- Bump `version` 4 -> 5.
+
 ## Oploverz
 - Fix tidak ada tautan: default domain ke `oploverz.xin` (bukan `oploverz.diy` redirect portal), fallback domain saat ambil halaman episode, fallback regex filedon embed.
 - Bump `version` 7 -> 8.
