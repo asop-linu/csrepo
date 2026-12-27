@@ -126,7 +126,7 @@
     "iconUrl": "https://www.google.com/s2/favicons?domain=https://kuramanime.ink&sz=%size%",
     "apiVersion": 1,
     "repositoryUrl": "https://github.com/asop-linu/csrepo",
-    "fileSize": 25374,
+    "fileSize": 25913,
     "status": 1,
     "language": "id",
     "authors": [
@@ -137,7 +137,7 @@
       "OVA",
       "Anime"
     ],
-    "version": 9,
+    "version": 10,
     "internalName": "Kuramanime",
     "description": "Anime, OVA, dan anime movie dari kuramanime.ing",
     "url": "https://raw.githubusercontent.com/asop-linu/csrepo/builds/Kuramanime.cs3",
