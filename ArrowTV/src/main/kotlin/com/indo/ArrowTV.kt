@@ -195,6 +195,19 @@ class ArrowTV : MainAPI() {
 
         suspend fun emit(srcKey: String, srcLabel: String?, url: String?, type: String?, quality: Int, referer: String = "$PLAYER_URL/", headers: Map<String, String> = streamHeaders) {
             if (url.isNullOrBlank() || !emitted.add(url)) return
+            val lower = url.lowercase()
+            val isYenimeProxy = lower.contains("proxy.yenime.net")
+            val isFlikhubProxy = lower.contains("flikhub.net") || lower.contains("cindragakure.xyz")
+            val finalReferer = when {
+                isYenimeProxy -> "$mainUrl/"
+                isFlikhubProxy -> "$PLAYER_URL/"
+                else -> referer
+            }
+            val finalHeaders = when {
+                isYenimeProxy -> mapOf("User-Agent" to USER_AGENT)
+                isFlikhubProxy -> streamHeaders
+                else -> headers
+            }
             val linkType = when {
                 type.equals("dash", true) || url.contains(".mpd", true) -> ExtractorLinkType.DASH
                 type.equals("hls", true) || type.equals("m3u8", true) || url.contains(".m3u8", true) ->
@@ -210,8 +223,8 @@ class ArrowTV : MainAPI() {
                     url,
                     type = linkType
                 ) {
-                    this.referer = referer
-                    this.headers = headers
+                    this.referer = finalReferer
+                    this.headers = finalHeaders
                     if (q > 0) this.quality = q
                 }
             )

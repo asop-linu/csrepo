@@ -1,4 +1,4 @@
-version = 7
+version = 8
 
 cloudstream {
     description = "Film, serial TV, dan anime dari arrowtv.net"
