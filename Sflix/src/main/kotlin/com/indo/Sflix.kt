@@ -44,12 +44,10 @@ class Sflix : MainAPI() {
     private var playExpiresAt: Long = 0
 
     override val mainPage = mainPageOf(
-        "4809349160627587984" to "Trending Drama",
-        "8821254238245470240" to "Trending Movies",
-        "4019055174353407000" to "Recently Added",
-        "4380734070238626200" to "K-Drama: New Release",
-        "8617025562613270856" to "Anime",
-        "6528093688173053896" to "Film Indonesia",
+        "home:Trending Movies" to "Trending Movies",
+        "home:Trending Drama" to "Trending Drama",
+        "home:Trending Indonesian Movies" to "Trending Indonesia",
+        "home:K-Drama" to "K-Drama",
         "genre-horror" to "Horor"
     )
 
@@ -153,25 +151,67 @@ class Sflix : MainAPI() {
         }
     }
 
+    private suspend fun subjectsFromHome(): List<Map<String, Any?>> {
+        val raw = runCatching { apiGetWithToken("/wefeed-h5api-bff/home?host=$site") }.getOrNull().orEmpty()
+        val root = tryParseJson<Map<String, Any?>>(raw)
+        val data = root?.get("data") as? Map<*, *> ?: return emptyList()
+        val ops = data["operatingList"] as? List<*> ?: emptyList<Any?>()
+        val all = mutableListOf<Map<String, Any?>>()
+        for (op in ops) {
+            val m = op as? Map<*, *> ?: continue
+            val subs = m["subjects"] as? List<*> ?: continue
+            all.addAll(subs.mapNotNull { it as? Map<String, Any?> })
+        }
+        cacheSubjects(all)
+        return all
+    }
+
     override suspend fun getMainPage(page: Int, request: MainPageRequest): HomePageResponse {
         val key = request.data
         if (key.startsWith("genre-")) {
-            // aoneroom API tidak punya tab genre horror; ambil ranking "All" dan
-            // filter local berdasarkan field genre agar shelf "Horor" tetap tampil.
             val genre = key.removePrefix("genre-")
-            val raw = apiGetWithToken("/wefeed-h5api-bff/ranking-list/content?id=$HORROR_RANKING_ID&page=$page&perPage=100")
-            val items = toSubjectList(raw)
+            val all = subjectsFromHome()
+            val items = all
                 .filter { (it["genre"]?.toString() ?: "").contains(genre, ignoreCase = true) }
                 .mapNotNull { toSearchResponseFromSubject(it) }
                 .distinctBy { it.url }
             return newHomePageResponse(request.name, items)
         }
+
+        if (key.startsWith("home:")) {
+            val hint = key.removePrefix("home:").trim()
+            val raw = runCatching { apiGetWithToken("/wefeed-h5api-bff/home?host=$site") }.getOrNull().orEmpty()
+            val root = tryParseJson<Map<String, Any?>>(raw)
+            val data = root?.get("data") as? Map<*, *> ?: return newHomePageResponse(request.name, emptyList())
+            val ops = data["operatingList"] as? List<*> ?: emptyList<Any?>()
+            val matched = mutableListOf<Map<String, Any?>>()
+            for (op in ops) {
+                val m = op as? Map<*, *> ?: continue
+                val title = m["title"]?.toString().orEmpty()
+                if (!title.contains(hint, ignoreCase = true)) continue
+                val subs = m["subjects"] as? List<*> ?: continue
+                matched.addAll(subs.mapNotNull { it as? Map<String, Any?> })
+            }
+            if (matched.isEmpty()) {
+                for (op in ops) {
+                    val m = op as? Map<*, *> ?: continue
+                    val type = m["type"]?.toString().orEmpty()
+                    if (!type.contains("SUBJECT", ignoreCase = true)) continue
+                    val subs = m["subjects"] as? List<*> ?: continue
+                    val list = subs.mapNotNull { it as? Map<String, Any?> }
+                    if (list.isNotEmpty()) { matched.addAll(list); break }
+                }
+            }
+            cacheSubjects(matched)
+            val items = matched.mapNotNull { toSearchResponseFromSubject(it) }.distinctBy { it.url }
+            return newHomePageResponse(request.name, items)
+        }
+
         val rankingId = key
         val raw = apiGetWithToken("/wefeed-h5api-bff/ranking-list/content?id=$rankingId&page=$page&perPage=12")
         val items = toSubjectList(raw)
             .mapNotNull { toSearchResponseFromSubject(it) }
             .distinctBy { it.url }
-
         return newHomePageResponse(request.name, items)
     }
 
@@ -228,12 +268,27 @@ class Sflix : MainAPI() {
     private suspend fun findSubjectByDetailPath(detailPath: String): Map<String, Any?>? {
         subjectCache[detailPath]?.let { return it }
 
-        val rankingIds = mainPage.map { it.data }.filterNot { it.startsWith("genre-") }.distinct()
+        // Home feed fallback (ranking IDs stale).
+        runCatching {
+            val all = subjectsFromHome()
+            cacheSubjects(all)
+        }
+        subjectCache[detailPath]?.let { return it }
+
+        val rankingIds = mainPage.map { it.data }
+            .filterNot { it.startsWith("genre-") || it.startsWith("home:") }
+            .distinct()
         for (id in rankingIds) {
             for (page in 1..3) {
-                val raw = apiGetWithToken("/wefeed-h5api-bff/ranking-list/content?id=$id&page=$page&perPage=100")
-                val subject = toSubjectList(raw).firstOrNull { it["detailPath"]?.toString() == detailPath }
-                if (subject != null) return subject
+                val raw = runCatching {
+                    apiGetWithToken("/wefeed-h5api-bff/ranking-list/content?id=$id&page=$page&perPage=20")
+                }.getOrNull() ?: break
+                val root = tryParseJson<Map<String, Any?>>(raw)
+                val data = root?.get("data") as? Map<*, *> ?: break
+                val items = (data["items"] as? List<*>)?.mapNotNull { it as? Map<String, Any?> }.orEmpty()
+                cacheSubjects(items)
+                val hit = items.firstOrNull { it["detailPath"]?.toString() == detailPath }
+                if (hit != null) return hit
             }
         }
 

@@ -45,9 +45,10 @@ class MovieBox : MainAPI() {
     private var playExpiresAt: Long = 0
 
     override val mainPage = mainPageOf(
-        "$HORROR_RANKING_ID" to "Trending",
-        "4380734070238626200" to "K-Drama: New Release",
-        "6528093688173053896" to "Trending Indonesia",
+        "home:Trending Movies" to "Trending",
+        "home:Trending Drama" to "Trending Drama",
+        "home:Trending Indonesian Movies" to "Trending Indonesia",
+        "home:K-Drama" to "K-Drama",
         "genre-horror" to "Horor"
     )
 
@@ -121,7 +122,10 @@ class MovieBox : MainAPI() {
     private fun toSubjectList(raw: String): List<Map<String, Any?>> {
         val root = tryParseJson<Map<String, Any?>>(raw) ?: return emptyList()
         val data = root["data"] as? Map<*, *> ?: return emptyList()
-        val list = data["subjectList"] as? List<*> ?: return emptyList()
+        val list = (data["subjectList"] as? List<*>)
+            ?: (data["items"] as? List<*>)
+            ?: (data["list"] as? List<*>)
+            ?: return emptyList()
         val items = list.mapNotNull { it as? Map<String, Any?> }
         cacheSubjects(items)
         return items
@@ -151,19 +155,65 @@ class MovieBox : MainAPI() {
         }
     }
 
+    private fun subjectsFromHome(titleHint: String): List<Map<String, Any?>> {
+        return emptyList() // filled by caller via cache; kept for structure
+    }
+
     override suspend fun getMainPage(page: Int, request: MainPageRequest): HomePageResponse {
         val key = request.data
         if (key.startsWith("genre-")) {
-            // aoneroom API tidak punya tab genre horror; ambil ranking base dan
-            // filter local berdasarkan field genre agar shelf "Horor" tetap tampil.
             val genre = key.removePrefix("genre-")
-            val raw = apiGetWithToken("/wefeed-h5api-bff/ranking-list/content?id=$HORROR_RANKING_ID&page=$page&perPage=100")
-            val items = toSubjectList(raw)
+            // Ambil dari home operatingList lalu filter genre lokal.
+            val raw = apiGetWithToken("/wefeed-h5api-bff/home?host=$site")
+            val root = tryParseJson<Map<String, Any?>>(raw)
+            val data = root?.get("data") as? Map<*, *> ?: return newHomePageResponse(request.name, emptyList())
+            val ops = data["operatingList"] as? List<*> ?: emptyList<Any?>()
+            val all = mutableListOf<Map<String, Any?>>()
+            for (op in ops) {
+                val m = op as? Map<*, *> ?: continue
+                val subs = m["subjects"] as? List<*> ?: continue
+                all.addAll(subs.mapNotNull { it as? Map<String, Any?> })
+            }
+            cacheSubjects(all)
+            val items = all
                 .filter { (it["genre"]?.toString() ?: "").contains(genre, ignoreCase = true) }
                 .mapNotNull { toSearchResponseFromSubject(it) }
                 .distinctBy { it.url }
             return newHomePageResponse(request.name, items)
         }
+
+        if (key.startsWith("home:")) {
+            val hint = key.removePrefix("home:").trim()
+            val raw = apiGetWithToken("/wefeed-h5api-bff/home?host=$site")
+            val root = tryParseJson<Map<String, Any?>>(raw)
+            val data = root?.get("data") as? Map<*, *> ?: return newHomePageResponse(request.name, emptyList())
+            val ops = data["operatingList"] as? List<*> ?: emptyList<Any?>()
+            val matched = mutableListOf<Map<String, Any?>>()
+            // Pass 1: title match
+            for (op in ops) {
+                val m = op as? Map<*, *> ?: continue
+                val title = m["title"]?.toString().orEmpty()
+                if (!title.contains(hint, ignoreCase = true)) continue
+                val subs = m["subjects"] as? List<*> ?: continue
+                matched.addAll(subs.mapNotNull { it as? Map<String, Any?> })
+            }
+            // Pass 2: kalau hint tidak ketemu, ambil block SUBJECTS_MOVIE pertama yang belum dipakai
+            if (matched.isEmpty()) {
+                for (op in ops) {
+                    val m = op as? Map<*, *> ?: continue
+                    val type = m["type"]?.toString().orEmpty()
+                    if (!type.contains("SUBJECT", ignoreCase = true)) continue
+                    val subs = m["subjects"] as? List<*> ?: continue
+                    val list = subs.mapNotNull { it as? Map<String, Any?> }
+                    if (list.isNotEmpty()) { matched.addAll(list); break }
+                }
+            }
+            cacheSubjects(matched)
+            val items = matched.mapNotNull { toSearchResponseFromSubject(it) }.distinctBy { it.url }
+            return newHomePageResponse(request.name, items)
+        }
+
+        // fallback: ranking-list (param shape baru)
         val rankingId = key
         val raw = apiGetWithToken("/wefeed-h5api-bff/ranking-list/content?id=$rankingId&page=$page&perPage=12")
         val items = toSubjectList(raw)
@@ -207,10 +257,18 @@ class MovieBox : MainAPI() {
             }
         }
 
-        val pools = mainPage.flatMap { (_, id) ->
-            val r = apiGetWithToken("/wefeed-h5api-bff/ranking-list/content?id=$id&page=1&perPage=20")
-            toSubjectList(r)
+        // Fallback: ambil dari home feed lalu filter lokal.
+        val raw = runCatching { apiGetWithToken("/wefeed-h5api-bff/home?host=$site") }.getOrNull().orEmpty()
+        val root = tryParseJson<Map<String, Any?>>(raw)
+        val data = root?.get("data") as? Map<*, *>
+        val ops = data?.get("operatingList") as? List<*> ?: emptyList<Any?>()
+        val pools = mutableListOf<Map<String, Any?>>()
+        for (op in ops) {
+            val m = op as? Map<*, *> ?: continue
+            val subs = m["subjects"] as? List<*> ?: continue
+            pools.addAll(subs.mapNotNull { it as? Map<String, Any?> })
         }
+        cacheSubjects(pools)
 
         return pools
             .distinctBy { it["detailPath"]?.toString() }
@@ -223,12 +281,39 @@ class MovieBox : MainAPI() {
     private suspend fun findSubjectByDetailPath(detailPath: String): Map<String, Any?>? {
         subjectCache[detailPath]?.let { return it }
 
-        val rankingIds = mainPage.map { it.data }.filterNot { it.startsWith("genre-") }.distinct()
+        // Home feed (paling stabil) - isi cache dari semua blok.
+        runCatching {
+            val raw = apiGetWithToken("/wefeed-h5api-bff/home?host=$site")
+            val root = tryParseJson<Map<String, Any?>>(raw)
+            val data = root?.get("data") as? Map<*, *> ?: return@runCatching
+            val ops = data["operatingList"] as? List<*> ?: return@runCatching
+            val all = mutableListOf<Map<String, Any?>>()
+            for (op in ops) {
+                val m = op as? Map<*, *> ?: continue
+                val subs = m["subjects"] as? List<*> ?: continue
+                all.addAll(subs.mapNotNull { it as? Map<String, Any?> })
+            }
+            cacheSubjects(all)
+        }
+        subjectCache[detailPath]?.let { return it }
+
+        // Fallback: ranking-list (param baru), skip key non-ranking.
+        val rankingIds = mainPage.map { it.data }
+            .filterNot { it.startsWith("genre-") || it.startsWith("home:") }
+            .distinct()
         for (id in rankingIds) {
             for (page in 1..3) {
-                val raw = apiGetWithToken("/wefeed-h5api-bff/ranking-list/content?id=$id&page=$page&perPage=100")
-                val subject = toSubjectList(raw).firstOrNull { it["detailPath"]?.toString() == detailPath }
-                if (subject != null) return subject
+                val raw = runCatching {
+                    apiGetWithToken("/wefeed-h5api-bff/ranking-list/content?id=$id&page=$page&perPage=20")
+                }.getOrNull() ?: break
+                val root = tryParseJson<Map<String, Any?>>(raw)
+                val data = root?.get("data") as? Map<*, *> ?: break
+                val items = (data["items"] as? List<*>)?.mapNotNull { it as? Map<String, Any?> }.orEmpty()
+                cacheSubjects(items)
+                val hit = items.firstOrNull { it["detailPath"]?.toString() == detailPath }
+                if (hit != null) return hit
+                val hasMore = (data["pager"] as? Map<*, *>)?.get("hasMore") as? Boolean ?: false
+                if (!hasMore || items.isEmpty()) break
             }
         }
 

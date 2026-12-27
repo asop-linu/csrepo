@@ -1,4 +1,4 @@
-version = 6
+version = 7
 
 cloudstream {
     description = "Anime, film, dan serial dari officialmoviebox.com"
