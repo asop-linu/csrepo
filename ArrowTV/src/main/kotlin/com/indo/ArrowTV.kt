@@ -276,6 +276,9 @@ class ArrowTV : MainAPI() {
                 }
             }
             for (s in ordered) {
+                val l = s.url.lowercase()
+                val isBrokenZendaya = s.key.equals("zendaya", true) || l.contains("proxy.yenime.net/file?")
+                if (isBrokenZendaya) continue
                 emit(s.key, s.label, s.url, s.type, s.q)
                 found = true
             }
@@ -294,15 +297,15 @@ class ArrowTV : MainAPI() {
             val src = body?.let { runCatching { JSONObject(it).optJSONObject("source") }.getOrNull() }
             if (src != null) {
                 val srcUrl = src.optString("url")
-                if (srcUrl.isNotBlank()) {
-                    // yenime proxy (proxy.yenime.net/file?url=...) does not require player
-                    // referer and may reject it; use neutral UA-only headers.
+                val srcKey = src.optString("source")
+                val isBrokenZendaya = srcKey.equals("zendaya", true) || srcUrl.contains("proxy.yenime.net/file?", true)
+                if (srcUrl.isNotBlank() && !isBrokenZendaya) {
                     val isYenimeFile = srcUrl.contains("proxy.yenime.net") || src.optString("type") == "file"
                     if (isYenimeFile) {
-                        emit(src.optString("source"), src.optString("label"), srcUrl, src.optString("type"), 0,
+                        emit(srcKey, src.optString("label"), srcUrl, src.optString("type"), 0,
                             referer = "$mainUrl/", headers = mapOf("User-Agent" to USER_AGENT))
                     } else {
-                        emit(src.optString("source"), src.optString("label"), srcUrl, src.optString("type"), 0)
+                        emit(srcKey, src.optString("label"), srcUrl, src.optString("type"), 0)
                     }
                     found = true
                 }

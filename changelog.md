@@ -1,3 +1,7 @@
+## ArrowTV
+- Skip mirror Zendaya (`proxy.yenime.net/file?`, sering 403/410) dari SSE dan fallback yenime JSON; cegah link mati muncul/terpilih (HTTP 2004).
+- Bump `version` 9 -> 10.
+
 ## Kuramanime
 - Fix tidak ada pemutar: parse token auth JSON (`{"token":"..."}`) sebelum request stream; sebelumnya JSON mentah di-URL-encode -> server balas halaman penuh tanpa source.
 - Bump `version` 9 -> 10.
