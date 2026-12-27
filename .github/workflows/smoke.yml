@@ -1,0 +1,89 @@
+name: Smoke
+
+on:
+  workflow_dispatch:
+    inputs:
+      modules:
+        description: "Space-separated module names (empty = all stable modules)"
+        required: false
+        default: ""
+      compile:
+        description: "Run ./gradlew :<Module>:assembleDebug (slow)"
+        required: false
+        type: boolean
+        default: false
+      manage_issues:
+        description: "Create/update/close GitHub issues"
+        required: false
+        type: boolean
+        default: true
+  schedule:
+    - cron: "17 3 * * *" # daily UTC
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency:
+  group: smoke
+  cancel-in-progress: false
+
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v7
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.x"
+
+      - name: Setup JDK 17
+        if: ${{ inputs.compile == true }}
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - name: Setup Android SDK
+        if: ${{ inputs.compile == true }}
+        uses: android-actions/setup-android@v4
+        with:
+          packages: "platform-tools"
+
+      - name: Run smoke
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          SMOKE_RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          SMOKE_SHA: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          MODULE_ARGS=""
+          if [ -n "${{ inputs.modules || '' }}" ]; then
+            for m in ${{ inputs.modules || '' }}; do
+              MODULE_ARGS="$MODULE_ARGS --module $m"
+            done
+          fi
+
+          COMPILE_ARG="--skip-compile"
+          if [ "${{ inputs.compile || 'false' }}" = "true" ]; then
+            COMPILE_ARG=""
+            chmod +x gradlew
+          fi
+
+          ISSUE_ARG=""
+          if [ "${{ inputs.manage_issues || 'true' }}" = "true" ]; then
+            ISSUE_ARG="--manage-issues"
+          fi
+
+          python3 scripts/smoke.py $MODULE_ARGS $COMPILE_ARG $ISSUE_ARG --report smoke-report.json
+
+      - name: Upload smoke report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: smoke-report
+          path: smoke-report.json
+          if-no-files-found: warn

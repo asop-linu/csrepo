@@ -60,7 +60,7 @@ open class MuviproBase : MainAPI() {
             ?: link.attr("title").removePrefix("Permalink to: ").removePrefix("Permalink ke: ").trim().ifBlank { null }
             ?: return null
 
-        val poster = el.selectFirst("img[data-src], img[data-lazy-src], img[src]")?.let { img ->
+        val poster: String? = el.selectFirst("img[data-src], img[data-lazy-src], img[src]")?.let { img ->
             val raw = img.attr("data-src").ifBlank { img.attr("data-lazy-src") }.ifBlank { img.attr("src") }
             when {
                 raw.isBlank() || raw.startsWith("data:") -> null
@@ -99,7 +99,7 @@ open class MuviproBase : MainAPI() {
         val title = doc.selectFirst("h1.entry-title")?.text()?.trim()?.ifBlank { null }
             ?: doc.selectFirst("meta[property=og:title]")?.attr("content")?.trim()?.ifBlank { null }
             ?: throw ErrorLoadingException("Title not found")
-        val poster = doc.selectFirst("meta[property=og:image]")?.attr("content")?.ifBlank { null }
+        val poster: String? = doc.selectFirst("meta[property=og:image]")?.attr("content")?.ifBlank { null }
             ?: doc.selectFirst("div.gmr-movie-data img[data-src], div.gmr-movie-data img[src]")?.let { img ->
                 img.attr("data-src").ifBlank { img.attr("src") }
             }?.ifBlank { null }
