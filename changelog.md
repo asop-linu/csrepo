@@ -1,3 +1,8 @@
+## LK21
+- Fix main page: hapus section series, tampilkan section film saja (terbaru/populer/top/rating/genre).
+
+- Bump `version` 11 -> 12.
+
 ## ArrowTV
 - Skip mirror Zendaya (`proxy.yenime.net/file?`, sering 403/410) dari SSE dan fallback yenime JSON; cegah link mati muncul/terpilih (HTTP 2004).
 - Bump `version` 9 -> 10.

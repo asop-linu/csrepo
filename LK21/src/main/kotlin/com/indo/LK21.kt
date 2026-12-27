@@ -35,12 +35,8 @@ class LK21 : MainAPI() {
         "$movieUrl/top-movie-today" to "Top Movies / Box Office",
         "$movieUrl/rating" to "Film Rating Tertinggi",
         "$movieUrl/genre/horror" to "Horor",
-        "$seriesUrl/latest" to "Series Terbaru",
-        "$seriesUrl/populer" to "Series Populer",
-        "$seriesUrl/series/ongoing" to "Series Ongoing",
-        "$seriesUrl/series/complete" to "Series Komplit",
-        "$seriesUrl/series/asian" to "Drama Asia",
-        "$seriesUrl/series/west" to "West Series"
+        "$movieUrl/genre/action" to "Action",
+        "$movieUrl/genre/animation" to "Animasi"
     )
 
     override suspend fun getMainPage(page: Int, request: MainPageRequest): HomePageResponse {
