@@ -106,7 +106,7 @@
     "iconUrl": "https://www.google.com/s2/favicons?domain=klikxxi.shop&sz=%size%",
     "apiVersion": 1,
     "repositoryUrl": "https://github.com/asop-linu/csrepo",
-    "fileSize": 31509,
+    "fileSize": 36680,
     "status": 1,
     "language": "id",
     "authors": [
@@ -116,7 +116,7 @@
       "Movie",
       "TvSeries"
     ],
-    "version": 3,
+    "version": 4,
     "internalName": "KlikXXI",
     "description": "Film & serial TV dari klikxxi.app",
     "url": "https://raw.githubusercontent.com/asop-linu/csrepo/builds/KlikXXI.cs3",
@@ -126,7 +126,7 @@
     "iconUrl": "https://www.google.com/s2/favicons?domain=https://kuramanime.ink&sz=%size%",
     "apiVersion": 1,
     "repositoryUrl": "https://github.com/asop-linu/csrepo",
-    "fileSize": 25368,
+    "fileSize": 25374,
     "status": 1,
     "language": "id",
     "authors": [
@@ -137,7 +137,7 @@
       "OVA",
       "Anime"
     ],
-    "version": 8,
+    "version": 9,
     "internalName": "Kuramanime",
     "description": "Anime, OVA, dan anime movie dari kuramanime.ing",
     "url": "https://raw.githubusercontent.com/asop-linu/csrepo/builds/Kuramanime.cs3",
@@ -271,7 +271,7 @@
     "iconUrl": "https://www.google.com/s2/favicons?domain=https://new1.pusatfilm21info.com&sz=%size%",
     "apiVersion": 1,
     "repositoryUrl": "https://github.com/asop-linu/csrepo",
-    "fileSize": 29072,
+    "fileSize": 29071,
     "status": 1,
     "language": "id",
     "authors": [
@@ -281,7 +281,7 @@
       "Movie",
       "TvSeries"
     ],
-    "version": 3,
+    "version": 4,
     "internalName": "PusatFilm",
     "description": "Film dan serial TV dari pusatfilm21info.com",
     "url": "https://raw.githubusercontent.com/asop-linu/csrepo/builds/PusatFilm.cs3",
@@ -291,7 +291,7 @@
     "iconUrl": "https://www.google.com/s2/favicons?domain=sarangfilm.dev&sz=%size%",
     "apiVersion": 1,
     "repositoryUrl": "https://github.com/asop-linu/csrepo",
-    "fileSize": 31569,
+    "fileSize": 36742,
     "status": 1,
     "language": "id",
     "authors": [
@@ -301,7 +301,7 @@
       "Movie",
       "TvSeries"
     ],
-    "version": 3,
+    "version": 4,
     "internalName": "Sarangfilm",
     "description": "Film & serial TV dari sarangfilm.co",
     "url": "https://raw.githubusercontent.com/asop-linu/csrepo/builds/Sarangfilm.cs3",
@@ -353,7 +353,7 @@
     "iconUrl": "https://www.google.com/s2/favicons?domain=wgfilm21.net&sz=%size%",
     "apiVersion": 1,
     "repositoryUrl": "https://github.com/asop-linu/csrepo",
-    "fileSize": 31650,
+    "fileSize": 36770,
     "status": 1,
     "language": "id",
     "authors": [
@@ -363,7 +363,7 @@
       "Movie",
       "TvSeries"
     ],
-    "version": 3,
+    "version": 4,
     "internalName": "WGFilm21",
     "description": "Film & serial TV dari wgfilm21.net",
     "url": "https://raw.githubusercontent.com/asop-linu/csrepo/builds/WGFilm21.cs3",
