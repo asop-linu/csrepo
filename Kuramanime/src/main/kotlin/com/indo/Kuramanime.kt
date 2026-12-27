@@ -181,7 +181,7 @@ class Kuramanime : MainAPI() {
 
                 if (authParam.isNotBlank() && pageTokenKey.isNotBlank() && serverKey.isNotBlank()) {
                     val requestId = (1..6).map { ('a'..'z').random() }.joinToString("")
-                    val token = app.get(
+                    val tokenRaw = app.get(
                         "$mainUrl/assets/$authParam",
                         headers = defaultHeaders + mapOf(
                             "X-Fuck-ID" to fuckId,
@@ -190,8 +190,11 @@ class Kuramanime : MainAPI() {
                         ),
                         cookies = cookies
                     ).text.trim()
+                    val token = runCatching {
+                        org.json.JSONObject(tokenRaw).optString("token").ifBlank { tokenRaw }
+                    }.getOrDefault(tokenRaw).trim()
 
-                    if (token.isNotBlank()) {
+                    if (token.isNotBlank() && !token.startsWith("{")) {
                         val postDoc = app.post(
                             "$data?$pageTokenKey=$token&$serverKey=kuramadrive&page=1",
                             headers = defaultHeaders + mapOf(

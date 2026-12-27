@@ -1,3 +1,7 @@
+## Kuramanime
+- Fix tidak ada pemutar: parse token auth JSON (`{"token":"..."}`) sebelum request stream; sebelumnya JSON mentah di-URL-encode -> server balas halaman penuh tanpa source.
+- Bump `version` 9 -> 10.
+
 ## Kuronime
 - Fix tidak ada pemutar: ganti flow lama (animeku `_0xa100d42aa`/sources API) ke API kuronime baru `POST /api/v1/episodes/{slug}/stream` (ECDH+HKDF+AES-GCM decrypt), emit VIP m3u8 + resolve mirror/blogger.
 - Bump `version` 6 -> 7.
