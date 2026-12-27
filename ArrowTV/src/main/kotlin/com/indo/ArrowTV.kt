@@ -242,6 +242,8 @@ class ArrowTV : MainAPI() {
             app.get(flikhubPath, headers = proxyHeaders + mapOf("Accept" to "text/event-stream"), referer = embed).text
         }.getOrNull()
         if (sse != null) {
+            data class Src(val key: String, val label: String, val url: String, val type: String, val q: Int)
+            val collected = mutableListOf<Src>()
             for (rawLine in sse.lineSequence()) {
                 val line = rawLine.trim()
                 if (!line.startsWith("data:")) continue
@@ -253,18 +255,29 @@ class ArrowTV : MainAPI() {
                 val srcLabel = src.optString("label")
                 val srcUrl = src.optString("url")
                 if (srcUrl.isNotBlank()) {
-                    emit(srcKey, srcLabel, srcUrl, src.optString("type"), 0)
-                    found = true
+                    collected.add(Src(srcKey, srcLabel, srcUrl, src.optString("type"), 0))
                 } else {
                     val qualities = src.optJSONObject("qualities") ?: continue
                     for (key in qualities.keys()) {
                         val item = qualities.optJSONObject(key) ?: continue
                         val itemUrl = item.optString("url")
                         if (itemUrl.isBlank()) continue
-                        emit(srcKey, srcLabel, itemUrl, item.optString("type"), heightFromUrl(key))
-                        found = true
+                        collected.add(Src(srcKey, srcLabel, itemUrl, item.optString("type"), heightFromUrl(key)))
                     }
                 }
+            }
+            // Emit flikhub-proxied sources dulu; zendaya/proxy.yenime.net/file sering 403/410.
+            val ordered = collected.sortedBy { s ->
+                val l = s.url.lowercase()
+                when {
+                    l.contains("proxy.yenime.net/file?") -> 2
+                    l.contains("flikhub.net") -> 0
+                    else -> 1
+                }
+            }
+            for (s in ordered) {
+                emit(s.key, s.label, s.url, s.type, s.q)
+                found = true
             }
         }
 
