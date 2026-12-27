@@ -168,7 +168,7 @@
     "iconUrl": "https://www.google.com/s2/favicons?domain=https://lk21.de&sz=%size%",
     "apiVersion": 1,
     "repositoryUrl": "https://github.com/asop-linu/csrepo",
-    "fileSize": 37853,
+    "fileSize": 37687,
     "status": 1,
     "language": "id",
     "authors": [
@@ -178,7 +178,7 @@
       "TvSeries",
       "Movie"
     ],
-    "version": 11,
+    "version": 12,
     "internalName": "LK21",
     "description": "Film dan serial TV dari lk21.de",
     "url": "https://raw.githubusercontent.com/asop-linu/csrepo/builds/LK21.cs3",
