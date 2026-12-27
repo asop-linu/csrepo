@@ -229,7 +229,7 @@
     "iconUrl": "https://www.google.com/s2/favicons?domain=https://oploverz.mov&sz=%size%",
     "apiVersion": 1,
     "repositoryUrl": "https://github.com/asop-linu/csrepo",
-    "fileSize": 38781,
+    "fileSize": 39480,
     "status": 1,
     "language": "id",
     "authors": [
@@ -240,7 +240,7 @@
       "OVA",
       "Anime"
     ],
-    "version": 7,
+    "version": 8,
     "internalName": "Oploverz",
     "description": "Anime, OVA, dan anime movie dari oploverz.mov",
     "url": "https://raw.githubusercontent.com/asop-linu/csrepo/builds/Oploverz.cs3",
