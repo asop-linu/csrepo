@@ -3,7 +3,7 @@
     "iconUrl": "https://www.google.com/s2/favicons?domain=https://anichin.moe&sz=%size%",
     "apiVersion": 1,
     "repositoryUrl": "https://github.com/asop-linu/csrepo",
-    "fileSize": 34556,
+    "fileSize": 40101,
     "status": 1,
     "language": "id",
     "authors": [
@@ -13,7 +13,7 @@
       "Anime",
       "AnimeMovie"
     ],
-    "version": 5,
+    "version": 6,
     "internalName": "Anichin",
     "description": "Anime subtitle Indonesia dari anichin.moe",
     "url": "https://raw.githubusercontent.com/asop-linu/csrepo/builds/Anichin.cs3",
@@ -45,7 +45,7 @@
     "iconUrl": "https://www.google.com/s2/favicons?domain=https://arrowtv.net&sz=%size%",
     "apiVersion": 1,
     "repositoryUrl": "https://github.com/asop-linu/csrepo",
-    "fileSize": 32322,
+    "fileSize": 33500,
     "status": 1,
     "language": "en",
     "authors": [
@@ -56,7 +56,7 @@
       "TvSeries",
       "Anime"
     ],
-    "version": 6,
+    "version": 7,
     "internalName": "ArrowTV",
     "description": "Film, serial TV, dan anime dari arrowtv.net",
     "url": "https://raw.githubusercontent.com/asop-linu/csrepo/builds/ArrowTV.cs3",
@@ -81,26 +81,6 @@
     "description": "Film dan serial TV dari blurayufr.site",
     "url": "https://raw.githubusercontent.com/asop-linu/csrepo/builds/BlurayUFR.cs3",
     "name": "BlurayUFR"
-  },
-  {
-    "iconUrl": "https://www.google.com/s2/favicons?domain=https://donghive.vip&sz=%size%",
-    "apiVersion": 1,
-    "repositoryUrl": "https://github.com/asop-linu/csrepo",
-    "fileSize": 26384,
-    "status": 1,
-    "language": "id",
-    "authors": [
-      "asop-linu"
-    ],
-    "tvTypes": [
-      "Anime",
-      "AnimeMovie"
-    ],
-    "version": 5,
-    "internalName": "Donghub",
-    "description": "Anime subtitle Indonesia dari donghive.vip",
-    "url": "https://raw.githubusercontent.com/asop-linu/csrepo/builds/Donghub.cs3",
-    "name": "Donghub"
   },
   {
     "iconUrl": "https://www.google.com/s2/favicons?domain=https://z3.idlixku.com&sz=%size%",
@@ -167,7 +147,7 @@
     "iconUrl": "https://www.google.com/s2/favicons?domain=https://kuronime.sbs&sz=%size%",
     "apiVersion": 1,
     "repositoryUrl": "https://github.com/asop-linu/csrepo",
-    "fileSize": 27615,
+    "fileSize": 27638,
     "status": 1,
     "language": "id",
     "authors": [
@@ -178,7 +158,7 @@
       "OVA",
       "Anime"
     ],
-    "version": 5,
+    "version": 6,
     "internalName": "Kuronime",
     "description": "Anime, OVA, dan anime movie dari kuronime.sbs",
     "url": "https://raw.githubusercontent.com/asop-linu/csrepo/builds/Kuronime.cs3",
@@ -208,7 +188,7 @@
     "iconUrl": "https://www.google.com/s2/favicons?domain=https://officialmoviebox.com&sz=%size%",
     "apiVersion": 1,
     "repositoryUrl": "https://github.com/asop-linu/csrepo",
-    "fileSize": 32663,
+    "fileSize": 38306,
     "status": 1,
     "language": "id",
     "authors": [
@@ -246,31 +226,10 @@
     "name": "NGEFILM21"
   },
   {
-    "iconUrl": "https://www.google.com/s2/favicons?domain=https://nimegami.id&sz=%size%",
-    "apiVersion": 1,
-    "repositoryUrl": "https://github.com/asop-linu/csrepo",
-    "fileSize": 23172,
-    "status": 1,
-    "language": "id",
-    "authors": [
-      "asop-linu"
-    ],
-    "tvTypes": [
-      "AnimeMovie",
-      "OVA",
-      "Anime"
-    ],
-    "version": 5,
-    "internalName": "Nimegami",
-    "description": "Anime, OVA, dan anime movie dari nimegami.id",
-    "url": "https://raw.githubusercontent.com/asop-linu/csrepo/builds/Nimegami.cs3",
-    "name": "Nimegami"
-  },
-  {
     "iconUrl": "https://www.google.com/s2/favicons?domain=https://oploverz.mov&sz=%size%",
     "apiVersion": 1,
     "repositoryUrl": "https://github.com/asop-linu/csrepo",
-    "fileSize": 33124,
+    "fileSize": 38781,
     "status": 1,
     "language": "id",
     "authors": [
@@ -281,7 +240,7 @@
       "OVA",
       "Anime"
     ],
-    "version": 6,
+    "version": 7,
     "internalName": "Oploverz",
     "description": "Anime, OVA, dan anime movie dari oploverz.mov",
     "url": "https://raw.githubusercontent.com/asop-linu/csrepo/builds/Oploverz.cs3",
@@ -291,7 +250,7 @@
     "iconUrl": "https://www.google.com/s2/favicons?domain=https://otakudesu.blog&sz=%size%",
     "apiVersion": 1,
     "repositoryUrl": "https://github.com/asop-linu/csrepo",
-    "fileSize": 30228,
+    "fileSize": 32846,
     "status": 1,
     "language": "id",
     "authors": [
@@ -302,7 +261,7 @@
       "OVA",
       "Anime"
     ],
-    "version": 2,
+    "version": 3,
     "internalName": "Otakudesu",
     "description": "Anime dan OVA subtitle Indonesia dari otakudesu.blog",
     "url": "https://raw.githubusercontent.com/asop-linu/csrepo/builds/Otakudesu.cs3",
@@ -352,7 +311,7 @@
     "iconUrl": "https://www.google.com/s2/favicons?domain=https://sflix.film&sz=%size%",
     "apiVersion": 1,
     "repositoryUrl": "https://github.com/asop-linu/csrepo",
-    "fileSize": 33002,
+    "fileSize": 38878,
     "status": 1,
     "language": "id",
     "authors": [
