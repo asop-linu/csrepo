@@ -188,7 +188,7 @@
     "iconUrl": "https://www.google.com/s2/favicons?domain=https://officialmoviebox.com&sz=%size%",
     "apiVersion": 1,
     "repositoryUrl": "https://github.com/asop-linu/csrepo",
-    "fileSize": 38306,
+    "fileSize": 43922,
     "status": 1,
     "language": "id",
     "authors": [
@@ -199,7 +199,7 @@
       "Movie",
       "TvSeries"
     ],
-    "version": 6,
+    "version": 7,
     "internalName": "MovieBox",
     "description": "Anime, film, dan serial dari officialmoviebox.com",
     "url": "https://raw.githubusercontent.com/asop-linu/csrepo/builds/MovieBox.cs3",
@@ -311,7 +311,7 @@
     "iconUrl": "https://www.google.com/s2/favicons?domain=https://sflix.film&sz=%size%",
     "apiVersion": 1,
     "repositoryUrl": "https://github.com/asop-linu/csrepo",
-    "fileSize": 38878,
+    "fileSize": 43349,
     "status": 1,
     "language": "id",
     "authors": [
@@ -322,7 +322,7 @@
       "Movie",
       "TvSeries"
     ],
-    "version": 3,
+    "version": 4,
     "internalName": "Sflix",
     "description": "Anime, film, dan serial TV dari sflix.film",
     "url": "https://raw.githubusercontent.com/asop-linu/csrepo/builds/Sflix.cs3",
